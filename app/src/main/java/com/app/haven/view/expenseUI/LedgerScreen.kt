@@ -1,5 +1,7 @@
 package com.app.haven.view.expenseUI
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
@@ -31,6 +33,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 // Basic ledger: balance summary, category filter and the list of expenses
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LedgerScreen(
     householdId: String,
@@ -155,60 +158,72 @@ fun LedgerScreen(
                             }
                         }
                     }
-                    items(s.rows, key = { it.expense.id }) { row ->
-                        // each expense in its own raised box; tap it to edit
-                        // (locked ones, involving someone who left, just explain why they can't be changed)
-                        ElevatedCard(
-                            onClick = {
-                                if (row.locked) scope.launch { snackbar.showSnackbar(LedgerViewModel.LOCKED_MESSAGE) }
-                                else onEditExpense(row.expense.id)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface)
-                        ) {
-                            ListItem(
-                                // transparent so the card's white and shadow show through; dark text
-                                colors = ListItemDefaults.colors(
-                                    containerColor = Color.Transparent,
-                                    headlineColor = MaterialTheme.colorScheme.onSurface,
-                                    supportingColor = MaterialTheme.colorScheme.onSurface,
-                                    trailingIconColor = MaterialTheme.colorScheme.onSurface
-                                ),
-                                headlineContent = { Text(row.expense.description.capitalized(), fontWeight = FontWeight.SemiBold) },
-                                supportingContent = {
-                                    // payer and the user's share on separate lines
-                                    Column {
-                                        // "you" instead of your own name, so it's clear who paid
-                                        Text("Paid by ${if (row.expense.paidByUid == myUid) "you" else row.expense.paidByName}")
-                                        Text("Your share ${row.userShare.money()}")
-                                    }
+                    val months = s.rows.groupBy { (it.expense.displayDay() ?: todayEpochDay()).monthKey() }
+                    months.forEach { (monthKey, monthRows) ->
+                        stickyHeader(key = "month_$monthKey") {
+                            Text(
+                                (monthRows.first().expense.displayDay() ?: todayEpochDay()).monthLabel(),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.background)
+                                    .padding(vertical = 8.dp)
+                            )
+                        }
+                        items(monthRows, key = { it.expense.id }) { row ->
+                            // each expense in its own raised box; tap it to edit
+                            // (locked ones, involving someone who left, just explain why they can't be changed)
+                            ElevatedCard(
+                                onClick = {
+                                    if (row.locked) scope.launch { snackbar.showSnackbar(LedgerViewModel.LOCKED_MESSAGE) }
+                                    else onEditExpense(row.expense.id)
                                 },
-                                trailingContent = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(row.expense.amountCents.money())
-                                        Spacer(Modifier.width(8.dp))
-                                        //for showing the data when the expense was created
-                                        val day = row.expense.dateEpochDay.takeIf { it > 0L }
-                                            ?: row.expense.createdAtMillis?.let { epochDayOfMillis(it) }
-                                        Text(
-                                            day?.shortEpochDay() ?: "Pending",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        if (row.locked) {
-                                            //locked: no delete, just a lock (same size as the button so rows line up)
-                                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                                Icon(Icons.Default.Lock, contentDescription = "Locked expense", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                        } else {
-                                            //for deleting an expense
-                                            IconButton({ pendingDelete = row.expense }) {
-                                                Icon(Icons.Default.Delete, contentDescription = "Delete expense", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface)
+                            ) {
+                                ListItem(
+                                    // transparent so the card's white and shadow show through; dark text
+                                    colors = ListItemDefaults.colors(
+                                        containerColor = Color.Transparent,
+                                        headlineColor = MaterialTheme.colorScheme.onSurface,
+                                        supportingColor = MaterialTheme.colorScheme.onSurface,
+                                        trailingIconColor = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    headlineContent = { Text(row.expense.description.capitalized(), fontWeight = FontWeight.SemiBold) },
+                                    supportingContent = {
+                                        // payer and the user's share on separate lines
+                                        Column {
+                                            // "you" instead of your own name, so it's clear who paid
+                                            Text("Paid by ${if (row.expense.paidByUid == myUid) "you" else row.expense.paidByName}")
+                                            Text("Your share ${row.userShare.money()}")
+                                        }
+                                    },
+                                    trailingContent = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(row.expense.amountCents.money())
+                                            Spacer(Modifier.width(8.dp))
+                                            //for showing the data when the expense was created
+                                            Text(
+                                                row.expense.displayDay()?.shortEpochDay() ?: "Pending",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            if (row.locked) {
+                                                //locked: no delete, just a lock (same size as the button so rows line up)
+                                                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                                    Icon(Icons.Default.Lock, contentDescription = "Locked expense", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                            } else {
+                                                //for deleting an expense
+                                                IconButton({ pendingDelete = row.expense }) {
+                                                    Icon(Icons.Default.Delete, contentDescription = "Delete expense", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
                                             }
                                         }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
@@ -259,6 +274,20 @@ fun Long.shortDate(): String {
     val pattern = if (year == thisYear) "MMM d" else "MMM d, yyyy"
     return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(date)
 }
+
+private fun Expense.displayDay(): Long? =
+    dateEpochDay.takeIf { it > 0L } ?: createdAtMillis?.let { epochDayOfMillis(it) }
+
+private fun Long.monthKey(): Int {
+    val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+    cal.timeInMillis = this * 86_400_000L
+    return cal.get(java.util.Calendar.YEAR) * 12 + cal.get(java.util.Calendar.MONTH)
+}
+
+private fun Long.monthLabel(): String =
+    java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault())
+        .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        .format(java.util.Date(this * 86_400_000L))
 
 fun Long.shortEpochDay(): String {
     val utc = java.util.TimeZone.getTimeZone("UTC")
