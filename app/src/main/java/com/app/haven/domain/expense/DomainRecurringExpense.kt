@@ -16,5 +16,4 @@ data class DomainRecurringExpense(
     val occurrence: Int = 0,
     val dueEpochDay: Long = startEpochDay,
     val active: Boolean = true,
-    val createdAt: Date? = null
 )
