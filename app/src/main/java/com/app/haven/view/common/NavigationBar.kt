@@ -3,6 +3,7 @@ package com.app.haven.view.common
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
@@ -26,7 +27,8 @@ fun DrawerContent(
     photoUrl: String?,
     selected: String?,
     onProfile: () -> Unit,
-    onHousehold: () -> Unit
+    onHousehold: () -> Unit,
+    onLogout: () -> Unit
 ) {
     ModalDrawerSheet(
         drawerContainerColor = Color.White,   // set in the theme file
@@ -53,6 +55,15 @@ fun DrawerContent(
         DrawerRow("Profile", Icons.Outlined.Person, selected == "profile", onProfile)
         Spacer(Modifier.height(8.dp))
         DrawerRow("Household", Icons.Outlined.Home, selected == "household", onHousehold)
+        Spacer(Modifier.weight(1f))
+        HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = Navy.copy(alpha = 0.12f))
+        Spacer(Modifier.height(8.dp))
+        TextButton(onLogout, Modifier.align(Alignment.CenterHorizontally).height(56.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = Navy.copy(alpha = 0.7f))
+            Spacer(Modifier.width(12.dp))
+            Text("Log out", fontSize = 17.sp, color = Navy.copy(alpha = 0.85f))
+        }
+        Spacer(Modifier.navigationBarsPadding().height(16.dp))
     }
 }
 

@@ -14,6 +14,8 @@ import com.app.haven.domain.InputLimits
 import com.app.haven.view.common.LimitedTextField
 import com.app.haven.viewmodel.household.HouseholdViewModel
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.app.haven.view.common.deleteAccountUI.DeleteAccountDialog
 
 private enum class SetupMode { CHOOSE, CREATE, JOIN }
 
@@ -21,6 +23,10 @@ private enum class SetupMode { CHOOSE, CREATE, JOIN }
 fun HouseholdSetupScreen(
     onDone: () -> Unit,
     onLogout: () -> Unit,
+    onDeleteAccount: (String) -> Unit,
+    deleting: Boolean,
+    deleteError: String?,
+    onDeleteDialogClosed: () -> Unit,
     vm: HouseholdViewModel = viewModel()
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -30,9 +36,20 @@ fun HouseholdSetupScreen(
     var code by remember { mutableStateOf("") }
     // JOIN starts on the camera; true once the user chose to type the code instead
     var manual by remember { mutableStateOf(false) }
+    var showDelete by rememberSaveable { mutableStateOf(false) }
 
     //reload who's signed in every time this screen is shown (the account may have changed since last time)
     LaunchedEffect(Unit) { vm.loadUsername() }
+
+    if (showDelete) {
+        DeleteAccountDialog(
+            blocked = false,
+            deleting = deleting,
+            error = deleteError,
+            onConfirm = onDeleteAccount,
+            onDismiss = { showDelete = false; onDeleteDialogClosed() }
+        )
+    }
 
     if (mode == SetupMode.JOIN && !manual) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
@@ -65,6 +82,7 @@ fun HouseholdSetupScreen(
                         Text("Logged in as $it", style = MaterialTheme.typography.bodyMedium)
                     }
                     TextButton(onLogout) { Text("Log out") }
+                    TextButton({ showDelete = true }) { Text("Delete account", color = MaterialTheme.colorScheme.error) }
                 }
 
                 SetupMode.CREATE -> {

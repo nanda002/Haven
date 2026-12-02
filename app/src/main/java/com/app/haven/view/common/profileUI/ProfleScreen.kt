@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,7 +35,6 @@ import com.app.haven.view.common.PageHeader
 @Composable
 fun ProfileScreen(
     onClose: () -> Unit,
-    onLogout: () -> Unit,
     onOpenVacationSetup: () -> Unit = {},
     vm: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
@@ -65,7 +63,7 @@ fun ProfileScreen(
                     Button(vm::load) { Text("Retry") }
                 }
                 is ProfileUiState.Success -> ProfileContent(
-                    s.profile, onLogout, uploading, uploadError,
+                    s.profile, uploading, uploadError,
                     vacation = vacation, vacationError = vacationError,
                     onStartVacation = onOpenVacationSetup, onEndVacation = vm::endVacation,
                     onChangePhoto = {
@@ -80,7 +78,6 @@ fun ProfileScreen(
 @Composable
 private fun ProfileContent(
     p: ProfileInfo,
-    onLogout: () -> Unit,
     uploading: Boolean,
     uploadError: String?,
     onChangePhoto: () -> Unit,
@@ -154,8 +151,6 @@ private fun ProfileContent(
 //        }
 
         VacationModeSection(vacation, vacationError, onStartVacation, onEndVacation)
-
-        OutlinedButton(onLogout, Modifier.fillMaxWidth()) { Text("Log out") }
     }
 }
 

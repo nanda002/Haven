@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.app.haven.domain.InputLimits
+import com.app.haven.view.common.LimitedTextField
 
 @Composable
 fun AddChoreScreen(
@@ -195,10 +197,11 @@ private fun ChoreForm(
             }
 
             FormSection("Chore Details") {
-                OutlinedTextField(
+                LimitedTextField(
                     value = form.title,
                     onValueChange = { form.title = it },
-                    label = { Text("Chore name") },
+                    maxLength = InputLimits.CHORE_NAME,
+                    label = "Chore name",
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),

@@ -86,7 +86,8 @@ class DashboardTest {
                     photoUrl = null,
                     selected = null,
                     onProfile = {},
-                    onHousehold = {})
+                    onHousehold = {},
+                    onLogout = {})
             }
         }
         rule.onNodeWithText("Chris Mary").assertIsDisplayed()
@@ -106,7 +107,8 @@ class DashboardTest {
                     null,
                     null,
                     onProfile = { profile = true },
-                    onHousehold = { household = true })
+                    onHousehold = { household = true },
+                    onLogout = {})
             }
         }
         rule.onNodeWithText("Profile").performClick()
