@@ -32,13 +32,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.app.haven.view.common.PageHeader
-import com.app.haven.view.common.deleteAccountUI.DeleteAccountDialog
 
 //Profile: who the user is, their household, and placeholder settings/privacy sections
 @Composable
 fun ProfileScreen(
     onClose: () -> Unit,
-    onLogout: () -> Unit,
     onOpenVacationSetup: () -> Unit = {},
     vm: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
@@ -47,7 +45,6 @@ fun ProfileScreen(
     val uploadError by vm.uploadError.collectAsStateWithLifecycle()
     val vacation by vm.vacation.collectAsStateWithLifecycle()
     val vacationError by vm.vacationError.collectAsStateWithLifecycle()
-    var showDelete by rememberSaveable { mutableStateOf(false) }
 
     //Android's photo picker: no storage permission needed; gives back the chosen image (or null if cancelled)
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -68,17 +65,13 @@ fun ProfileScreen(
                     Button(vm::load) { Text("Retry") }
                 }
                 is ProfileUiState.Success -> ProfileContent(
-                    s.profile, onLogout, uploading, uploadError,
+                    s.profile, uploading, uploadError,
                     vacation = vacation, vacationError = vacationError,
                     onStartVacation = onOpenVacationSetup, onEndVacation = vm::endVacation,
                     onChangePhoto = {
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 )
-                }
-            if (showDelete) DeleteAccountDialog(blocked = true, onDismiss = { showDelete = false })
-            TextButton({ showDelete = true }, Modifier.fillMaxWidth()) {
-                Text("Delete account", color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -87,7 +80,6 @@ fun ProfileScreen(
 @Composable
 private fun ProfileContent(
     p: ProfileInfo,
-    onLogout: () -> Unit,
     uploading: Boolean,
     uploadError: String?,
     onChangePhoto: () -> Unit,
@@ -161,8 +153,6 @@ private fun ProfileContent(
 //        }
 
         VacationModeSection(vacation, vacationError, onStartVacation, onEndVacation)
-
-        OutlinedButton(onLogout, Modifier.fillMaxWidth()) { Text("Log out") }
     }
 }
 

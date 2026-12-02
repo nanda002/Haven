@@ -3,6 +3,7 @@ package com.app.haven.view.common
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
@@ -26,7 +27,8 @@ fun DrawerContent(
     photoUrl: String?,
     selected: String?,
     onProfile: () -> Unit,
-    onHousehold: () -> Unit
+    onHousehold: () -> Unit,
+    onLogout: () -> Unit
 ) {
     ModalDrawerSheet(
         drawerContainerColor = Color.White,   // set in the theme file
@@ -53,6 +55,9 @@ fun DrawerContent(
         DrawerRow("Profile", Icons.Outlined.Person, selected == "profile", onProfile)
         Spacer(Modifier.height(8.dp))
         DrawerRow("Household", Icons.Outlined.Home, selected == "household", onHousehold)
+        Spacer(Modifier.weight(1f))
+        DrawerRow("Log out", Icons.AutoMirrored.Outlined.Logout, false, onLogout)
+        Spacer(Modifier.navigationBarsPadding().height(24.dp))
     }
 }
 

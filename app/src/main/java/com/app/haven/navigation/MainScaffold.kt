@@ -123,7 +123,8 @@ fun MainScaffold(
                     onOpenHouseholdDetails = { nav.navigate("household_details") },
                     onOpenLedger = { goToTab("ledger_tab") },
                     onOpenChores = { goToTab("chores_tab") },
-                    onOpenGrocery = { goToTab("grocery_tab") })
+                    onOpenGrocery = { goToTab("grocery_tab") },
+                    onLogout = onLogout)
             }
             navigation(startDestination = "ledger", route = "ledger_tab") {
                 composable("ledger") {
@@ -177,7 +178,7 @@ fun MainScaffold(
                 }
             }
             // opened from "Profile" in the Home menu
-            composable("profile") { ProfileScreen(onOpenVacationSetup = { nav.navigate("vacation") }, onClose = { nav.popBackStack() }, onLogout = onLogout) }
+            composable("profile") { ProfileScreen(onOpenVacationSetup = { nav.navigate("vacation") }, onClose = { nav.popBackStack() }) }
             // opened from the Vacation Mode switch on the Profile
             composable("vacation") {
                 WithHousehold(userResult) { householdId, myUid ->
