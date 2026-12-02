@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +32,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.app.haven.view.common.PageHeader
+import com.app.haven.view.common.deleteAccountUI.DeleteAccountDialog
 
 //Profile: who the user is, their household, and placeholder settings/privacy sections
 @Composable
@@ -45,6 +47,7 @@ fun ProfileScreen(
     val uploadError by vm.uploadError.collectAsStateWithLifecycle()
     val vacation by vm.vacation.collectAsStateWithLifecycle()
     val vacationError by vm.vacationError.collectAsStateWithLifecycle()
+    var showDelete by rememberSaveable { mutableStateOf(false) }
 
     //Android's photo picker: no storage permission needed; gives back the chosen image (or null if cancelled)
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -72,6 +75,10 @@ fun ProfileScreen(
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 )
+                }
+            if (showDelete) DeleteAccountDialog(blocked = true, onDismiss = { showDelete = false })
+            TextButton({ showDelete = true }, Modifier.fillMaxWidth()) {
+                Text("Delete account", color = MaterialTheme.colorScheme.error)
             }
         }
     }

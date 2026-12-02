@@ -39,6 +39,13 @@ class SessionViewModel(
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    //for user deleting their account
+    private val _deleting = MutableStateFlow(false)
+    val deleting: StateFlow<Boolean> = _deleting.asStateFlow()
+
+    private val _deleteError = MutableStateFlow<String?>(null)
+    val deleteError: StateFlow<String?> = _deleteError.asStateFlow()
+
     init { refresh() }
 
     fun refresh() {
@@ -84,6 +91,24 @@ class SessionViewModel(
             refresh()
         }
     }
+
+    fun deleteAccount(password: String) {
+        viewModelScope.launch {
+            _deleting.value = true
+            _deleteError.value = null
+            try {
+                users.deleteAccount(password)
+                _state.value = SessionState.SignedOut
+                clearLocalData()
+            } catch (e: Exception) {
+                _deleteError.value = e.friendlyMessage()
+            } finally {
+                _deleting.value = false
+            }
+        }
+    }
+
+    fun clearDeleteError() { _deleteError.value = null }
 
     companion object {
         val Factory = viewModelFactory {
