@@ -21,6 +21,7 @@ interface RecurringExpenseActions {
     suspend fun addRecurring(householdId: String, r: DomainRecurringExpense, today: Long = todayEpochDay()): Result<String>
     suspend fun stopRecurring(householdId: String, rid: String): Result<Unit>
     suspend fun catchUp(householdId: String, today: Long = todayEpochDay())
+    suspend fun skipNext(householdId: String, rid: String) : Result<Unit>
 }
 
 class RecurringExpenseRepository(
@@ -87,6 +88,18 @@ class RecurringExpenseRepository(
                 }.await()
             }
         }
+    }
+
+    override suspend fun skipNext(householdId: String, rid: String): Result<Unit> = runCatching {
+        val ref = recurring(householdId).document(rid)
+        db.runTransaction { tx ->
+            val r = tx.get(ref).toObject(RecurringExpenseDoc::class.java)?.toDomain()
+                ?: throw IllegalStateException("This recurring expense no longer exists")
+            check(r.active) { "This expense has already stopped repeating" }
+            val next = r.advancedBy(1)
+            tx.update(ref, mapOf("occurrence" to next.occurrence, "dueEpochDay" to next.dueEpochDay, "active" to next.active))
+        }.await()
+        Unit
     }
 
     private fun occurrenceDoc(r: DomainRecurringExpense, day: Long) = Expense(

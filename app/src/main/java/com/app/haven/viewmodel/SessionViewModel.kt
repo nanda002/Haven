@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.app.haven.appContainer
 import com.app.haven.actions.PushTokenActions
 import com.app.haven.actions.UserActions
+import com.app.haven.actions.expense.RecurringExpenseActions
 import com.app.haven.actions.friendlyMessage
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,8 @@ class SessionViewModel(
     //clears the phone's local Room copy on logout
     private val clearLocalData: suspend () -> Unit = {},
     //this phone's push token which saved once signed in, removed on logout
-    private val pushTokens: PushTokenActions? = null
+    private val pushTokens: PushTokenActions? = null,
+    private val recurring: RecurringExpenseActions? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -52,6 +54,7 @@ class SessionViewModel(
                 }
                 Log.d("SessionViewModel", "refresh: user loaded, householdId = ${user?.householdId}")
                 if (user != null) launch { pushTokens?.saveToken() }
+                user?.householdId?.let { id -> launch { recurring?.catchUp(id) } }
                 if (user?.householdId == null) SessionState.NeedsHousehold
                 else SessionState.InHousehold
             } catch (_: TimeoutCancellationException) {
@@ -86,7 +89,7 @@ class SessionViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = appContainer()
-                SessionViewModel(container.userActions, container::clearLocalData, container.pushTokenRepository)
+                SessionViewModel(container.userActions, container::clearLocalData, container.pushTokenRepository, container.recurringExpenseActions)
             }
         }
     }

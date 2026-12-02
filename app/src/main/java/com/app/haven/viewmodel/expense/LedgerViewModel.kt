@@ -6,8 +6,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.app.haven.appContainer
 import com.app.haven.actions.expense.ExpenseActions
+import com.app.haven.actions.expense.RecurringExpenseActions
 import com.app.haven.actions.expense.SettleExpenseActions
 import com.app.haven.domain.expense.Balance
+import com.app.haven.domain.expense.DomainRecurringExpense
 import com.app.haven.domain.expense.Expense
 import com.app.haven.domain.expense.ExpenseCategory
 import com.app.haven.domain.expense.Settlement
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -53,6 +56,8 @@ class LedgerViewModel(
     private val settlements: SettleExpenseActions,
     private val householdId: String,
     private val myUid: String,
+
+    private val recurringActions: RecurringExpenseActions? = null,
     //uids of members still in the household; used to lock expenses that involve someone who left
     activeMemberUids: Flow<Set<String>>
 ) : ViewModel() {
@@ -84,6 +89,12 @@ class LedgerViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LedgerUiState.Loading)
 
+    val recurring: StateFlow<List<DomainRecurringExpense>> =
+        (recurringActions?.observeRecurring(householdId) ?: flowOf(emptyList()))
+            .map { list -> list.sortedBy { it.dueEpochDay } }
+            .catch { emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     //for getting the current selected category value
     fun onCategorySelected(category: ExpenseCategory?) { selectedCategory.value = category }
 
@@ -95,6 +106,10 @@ class LedgerViewModel(
     //set when a delete fails, so the screen can show it once
     private val _deleteError = MutableStateFlow<String?>(null)
     val deleteError: StateFlow<String?> = _deleteError.asStateFlow()
+
+    fun catchUpRecurring() {
+        viewModelScope.launch { recurringActions?.catchUp(householdId) }
+    }
 
     //the live expenses listener removes the row and updates the balance on its own
     fun onDelete(expenseId: String) {
@@ -144,8 +159,9 @@ class LedgerViewModel(
             initializer {
                 val container = appContainer()
                 LedgerViewModel(
-                    container.expenseRepository, container.settlementRepository, householdId, myUid,
+                    container.expenseRepository, container.settlementRepository, householdId, myUid, container.recurringExpenseActions,
                     container.householdActions.observeMembers(householdId).map { list -> list.map { it.uid }.toSet() }
+
                 )
             }
         }

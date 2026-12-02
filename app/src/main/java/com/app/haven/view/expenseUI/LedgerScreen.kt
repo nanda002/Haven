@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,9 +22,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.haven.domain.chore.epochDayOfMillis
+import com.app.haven.domain.chore.formatEpochDay
 import com.app.haven.domain.chore.todayEpochDay
 import com.app.haven.domain.expense.Expense
 import com.app.haven.domain.expense.ExpenseCategory
@@ -41,10 +45,19 @@ fun LedgerScreen(
     onAddExpense: () -> Unit,
     onEditExpense: (expenseId: String) -> Unit,
     onOpenBalances: () -> Unit,
+    onOpenRecurring: () -> Unit,
     vm: LedgerViewModel = viewModel(factory = LedgerViewModel.factory(householdId, myUid))
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val deleteError by vm.deleteError.collectAsStateWithLifecycle()
+    val recurring by vm.recurring.collectAsStateWithLifecycle()
+
+    //when the ledger screen comes into view, catch up on the recurring expenses
+    LifecycleResumeEffect(Unit) {
+        vm.catchUpRecurring()
+        onPauseOrDispose { }
+    }
+
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var pendingDelete by remember { mutableStateOf<Expense?>(null) }   // expense waiting for confirmation
@@ -125,6 +138,33 @@ fun LedgerScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Text("Tap to see balances and settle up ›", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    //Recurring expense card
+                    if (recurring.isNotEmpty()) {
+                        item {
+                            val next = recurring.first()
+                            ElevatedCard(
+                                onClick = onOpenRecurring,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                colors = CardDefaults.elevatedCardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
+                            ) {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Repeat, contentDescription = null)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Recurring (${recurring.size})", style = MaterialTheme.typography.labelLarge)
+                                        Text(
+                                            "Next: ${next.description.capitalized()}, ${next.amountCents.money()} · ${formatEpochDay(next.dueEpochDay)}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                    Text("›", style = MaterialTheme.typography.titleMedium)
+                                }
                             }
                         }
                     }
@@ -272,7 +312,7 @@ fun Long.shortDate(): String {
     //if expense was created this year, we only show the month and date, else we show all three
     //including the year
     val pattern = if (year == thisYear) "MMM d" else "MMM d, yyyy"
-    return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(date)
+    return java.text.SimpleDateFormat(pattern, Locale.getDefault()).format(date)
 }
 
 private fun Expense.displayDay(): Long? =
@@ -285,7 +325,7 @@ private fun Long.monthKey(): Int {
 }
 
 private fun Long.monthLabel(): String =
-    java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault())
+    java.text.SimpleDateFormat("MMMM yyyy", Locale.getDefault())
         .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
         .format(java.util.Date(this * 86_400_000L))
 
@@ -295,6 +335,6 @@ fun Long.shortEpochDay(): String {
     val thisYear = java.util.Calendar.getInstance(utc).apply { timeInMillis = todayEpochDay() * 86_400_000L }.get(java.util.Calendar.YEAR)
     val year = java.util.Calendar.getInstance(utc).apply { time = date }.get(java.util.Calendar.YEAR)
     val pattern = if (year == thisYear) "MMM d" else "MMM d, yyyy"
-    return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).apply { timeZone = utc }.format(date)
+    return java.text.SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = utc }.format(date)
 }
 
