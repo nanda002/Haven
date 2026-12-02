@@ -9,5 +9,6 @@ object InputLimits {
     const val EMAIL = 254
     const val PASSWORD_MIN = 6
     const val PASSWORD_MAX = 128
+    const val CHORE_NAME = 50
     const val INVITE_CODE = 6
 }

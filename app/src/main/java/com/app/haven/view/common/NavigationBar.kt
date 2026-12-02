@@ -56,8 +56,14 @@ fun DrawerContent(
         Spacer(Modifier.height(8.dp))
         DrawerRow("Household", Icons.Outlined.Home, selected == "household", onHousehold)
         Spacer(Modifier.weight(1f))
-        DrawerRow("Log out", Icons.AutoMirrored.Outlined.Logout, false, onLogout)
-        Spacer(Modifier.navigationBarsPadding().height(24.dp))
+        HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = Navy.copy(alpha = 0.12f))
+        Spacer(Modifier.height(8.dp))
+        TextButton(onLogout, Modifier.align(Alignment.CenterHorizontally).height(56.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = Navy.copy(alpha = 0.7f))
+            Spacer(Modifier.width(12.dp))
+            Text("Log out", fontSize = 17.sp, color = Navy.copy(alpha = 0.85f))
+        }
+        Spacer(Modifier.navigationBarsPadding().height(16.dp))
     }
 }
 
