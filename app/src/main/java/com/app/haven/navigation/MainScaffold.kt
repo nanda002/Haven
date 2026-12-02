@@ -40,6 +40,7 @@ import com.app.haven.view.homeUI.HomeScreen
 import com.app.haven.view.homeUI.HouseholdDetailsScreen
 import com.app.haven.viewmodel.expense.ExpensePrefill
 import com.app.haven.view.choreUI.ChoreHistoryScreen
+import com.app.haven.view.expenseUI.RecurringExpenseScreen
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -131,7 +132,8 @@ fun MainScaffold(
                             householdId, myUid,
                             onAddExpense = { nav.navigate("ledger/add") },
                             onEditExpense = { id -> nav.navigate("ledger/edit/$id") },
-                            onOpenBalances = { nav.navigate("ledger/balances") }
+                            onOpenBalances = { nav.navigate("ledger/balances") },
+                            onOpenRecurring = {nav.navigate("ledger/recurring")}
                         )
                     }
                 }
@@ -139,6 +141,12 @@ fun MainScaffold(
                 composable("ledger/balances") {
                     WithHousehold(userResult) { householdId, myUid ->
                         SettleExpenseScreen(householdId, myUid, onClose = { nav.popBackStack() })
+                    }
+                }
+                //recurring expense
+                composable("ledger/recurring") {
+                    WithHousehold(userResult) { householdId, myUid ->
+                        RecurringExpenseScreen(householdId, myUid, onBack = { nav.popBackStack() })
                     }
                 }
                 // new expense; "ledger/add" alone is a blank form (or the saved draft),

@@ -25,6 +25,8 @@ import com.app.haven.actions.chores.ChoreTransferActions
 import com.app.haven.actions.chores.ChoreTransferRepository
 import com.app.haven.actions.chores.ChoreDraftActions
 import com.app.haven.actions.chores.ChoreDraftRepository
+import com.app.haven.actions.expense.RecurringExpenseActions
+import com.app.haven.actions.expense.RecurringExpenseRepository
 import com.app.haven.data.api.FoodSuggestionActions
 import com.app.haven.data.api.FoodSuggestionRepo
 import com.app.haven.data.api.ProductLookupActions
@@ -57,6 +59,7 @@ class AppContainer(context: Context) {
     val choreDraftRepository: ChoreDraftActions = ChoreDraftRepository(localDb.choreDraftDao())
     val choreRepository: ChoreActions = ChoreRepository(firestore)
     val choreTransferRepository: ChoreTransferActions = ChoreTransferRepository(firestore)
+    val recurringExpenseActions: RecurringExpenseActions = RecurringExpenseRepository(firestore)
 
     // on logout: remove the household's local copy and unsaved drafts, so the next user on this phone doesn't see them
     suspend fun clearLocalData() {

@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.haven.domain.InputLimits
 import com.app.haven.domain.chore.formatFullEpochDay
 import com.app.haven.domain.expense.ExpenseCategory
+import com.app.haven.domain.expense.ExpenseRepeat
 import com.app.haven.view.choreUI.ChoiceCard
 import com.app.haven.view.choreUI.rememberTodayEpochDay
 import com.app.haven.view.common.LimitedTextField
@@ -29,8 +30,9 @@ import com.app.haven.viewmodel.expense.ExpensePrefill
 import com.app.haven.viewmodel.expense.SaveStatus
 import com.app.haven.viewmodel.expense.SplitMode
 
-// Basic add/edit expense vm.onDateChanged; every field calls the matching AddExpenseViewModel event.
+// Basic add/edit expense form; every field calls the matching AddExpenseViewModel event.
 // Pass expenseId to edit an existing expense, leave it null to add a new one.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddExpenseScreen(
     householdId: String,
@@ -43,9 +45,9 @@ fun AddExpenseScreen(
 ) {
     val s by vm.uiState.collectAsStateWithLifecycle()
     var showPicker by rememberSaveable { mutableStateOf(false) }
-//    var showEndPicker by rememberSaveable { mutableStateOf(false) }
+    var showEndPicker by rememberSaveable { mutableStateOf(false) }
     val today = rememberTodayEpochDay()
-
+    val repeating = !s.isEditing && s.repeat != ExpenseRepeat.ONCE
 
     LaunchedEffect(s.saveStatus) {
         if (s.saveStatus == SaveStatus.SAVED) { vm.onSavedHandled(); onDone() }
@@ -68,7 +70,7 @@ fun AddExpenseScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f)
             )
-            // add mode only: empty the vm.onDateChanged and delete the draft
+            // add mode only: empty the form and delete the draft
             if (!s.isEditing) TextButton(vm::onClearClicked) { Text("Clear") }
         }
         if (s.restoredDraft) {
@@ -116,8 +118,10 @@ fun AddExpenseScreen(
             val pickerState = rememberDatePickerState(
                 initialSelectedDateMillis = s.dateEpochDay * 86_400_000L,
                 selectableDates = object : SelectableDates {
-                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                        utcTimeMillis / 86_400_000L <= today
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                        val day = utcTimeMillis / 86_400_000L
+                        return if (repeating) day >= today - 31 else day <= today
+                    }
                 }
             )
             DatePickerDialog(
@@ -132,16 +136,84 @@ fun AddExpenseScreen(
             ) { DatePicker(state = pickerState) }
         }
 
-        Text("Date")
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceCard("Choose date", s.dateEpochDay < today - 1, { showPicker = true }, Modifier.weight(1f).fillMaxHeight())
+        if (showEndPicker) {
+            val endPickerState = rememberDatePickerState(
+                initialSelectedDateMillis = (if (s.endEpochDay > 0L) s.endEpochDay else s.dateEpochDay) * 86_400_000L,
+                selectableDates = object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis / 86_400_000L >= s.dateEpochDay
+                }
+            )
+            DatePickerDialog(
+                onDismissRequest = { showEndPicker = false },
+                confirmButton = {
+                    TextButton({
+                        endPickerState.selectedDateMillis?.let { vm.onEndDateChanged(it / 86_400_000L) }
+                        showEndPicker = false
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton({ showEndPicker = false }) { Text("Cancel") } }
+            ) { DatePicker(state = endPickerState) }
         }
 
+        Text(if (repeating) "Start date" else "Date")
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceCard("Today", s.dateEpochDay == today, { vm.onDateChanged(today) }, Modifier.weight(1f).fillMaxHeight())
+            ChoiceCard("Yesterday", s.dateEpochDay == today - 1, { vm.onDateChanged(today - 1) }, Modifier.weight(1f).fillMaxHeight())
+            ChoiceCard(
+                "Choose date",
+                s.dateEpochDay != today && s.dateEpochDay != today - 1,
+                { showPicker = true },
+                Modifier.weight(1f).fillMaxHeight()
+            )
+        }
         Text(
             formatFullEpochDay(s.dateEpochDay),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        if (!s.isEditing) {
+            Text("Repeat")
+            ExpenseRepeat.entries.chunked(2).forEach { rowItems ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems.forEach { r ->
+                        ChoiceCard(
+                            r.label,
+                            s.repeat == r,
+                            {
+                                vm.onRepeatChanged(r)
+                                if (r == ExpenseRepeat.ONCE && s.dateEpochDay > today) vm.onDateChanged(today)
+                            },
+                            Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        if (repeating) {
+            Text("When should this stop repeating?")
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceCard("No end date", s.endEpochDay == 0L, { vm.onEndDateChanged(0L) }, Modifier.weight(1f).fillMaxHeight())
+                ChoiceCard("Choose an end date", s.endEpochDay > 0L, { showEndPicker = true }, Modifier.weight(1f).fillMaxHeight())
+            }
+            if (s.endEpochDay > 0L) {
+                Text(
+                    formatFullEpochDay(s.endEpochDay),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (s.endEpochDay < s.dateEpochDay) {
+                    Text(
+                        "The end date can't be before the start date",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
 
         Text("Split")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
