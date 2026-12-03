@@ -8,6 +8,8 @@ import com.app.haven.data.model.expense.Expense as ExpenseDoc
 import com.app.haven.data.model.expense.toData
 import com.app.haven.data.model.expense.toDomain
 import com.app.haven.domain.expense.Expense
+import com.app.haven.domain.expense.sharesWith
+import com.app.haven.domain.expense.splitExpenseLogic
 import com.app.haven.domain.expense.validateShares
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -16,12 +18,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 interface ExpenseActions {
     fun getExpenses(householdId: String): Flow<List<Expense>>
     suspend fun addExpense(householdId: String, expense: Expense): Result<Unit>
     suspend fun updateExpense(householdId: String, expense: Expense): Result<Unit>
     suspend fun deleteExpense(householdId: String, expenseId: String): Result<Unit>
+    suspend fun joinExpenses(householdId: String, uid: String, expenseIds: List<String>, recurringIds: List<String>): Result<Unit>
+
 }
 
 //writes go to Firestore; reads come from Room, which the Firestore listener keeps up to date
@@ -98,4 +103,22 @@ class ExpenseRepository(
             expenses(householdId).document(expenseId).delete().addOnFailureListener { e -> Log.e("Expense Repo", "delete failed on the server") }
             Unit
         }
+
+    override suspend fun joinExpenses(householdId: String, uid: String, expenseIds: List<String>, recurringIds: List<String>): Result<Unit> = runCatching {
+        val h = db.collection("households").document(householdId)
+        val expRefs = expenseIds.map { h.collection("expenses").document(it) }
+        val recRefs = recurringIds.map { h.collection("recurringExpenses").document(it) }
+        db.runTransaction { tx ->
+            val exps = expRefs.map { it to tx.get(it) }
+            val recs = recRefs.map { it to tx.get(it) }
+            (exps + recs).forEach { (ref, snap) ->
+                val amount = snap.getLong("amountCents") ?: return@forEach
+                @Suppress("UNCHECKED_CAST")
+                val shares = (snap.get("shares") as? Map<String, Long>) ?: return@forEach
+                if (uid in shares || shares != splitExpenseLogic(amount, shares.keys.toList())) return@forEach
+                tx.update(ref, "shares", sharesWith(amount, shares, uid))
+            }
+            null
+        }.await()
+    }
 }

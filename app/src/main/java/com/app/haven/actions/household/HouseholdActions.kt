@@ -64,7 +64,7 @@ class HouseholdActions(
         )
     }
 
-    suspend fun joinHousehold(rawCode: String) {
+    suspend fun joinHousehold(rawCode: String) : String {
         val uid = uid()
         val code = rawCode.trim().uppercase()
         val userRef = db.collection("users").document(uid)
@@ -103,6 +103,7 @@ class HouseholdActions(
             tx.update(userRef, "householdId", householdRef.id)
             null
         }.await()
+        return householdRef.id
     }
 
     suspend fun loadCurrentHousehold(): Household? {
