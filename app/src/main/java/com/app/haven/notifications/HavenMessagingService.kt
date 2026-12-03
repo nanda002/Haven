@@ -14,7 +14,12 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 const val EXTRA_NOTIFICATION_TYPE = "type"
+const val EXTRA_TARGET_ID = "targetId"
+
 const val TYPE_EXPENSE = "expense"
+const val TYPE_CHORE_HANDOVER = "chore_handover"
+const val TYPE_HANDOVER_RESPONSE = "handover_response"
+const val TYPE_ROOMMATE_ACCEPTED = "roommate_accepted"
 
 //Handles Firebase messaging service
 //Receives push messages from FCM
@@ -34,14 +39,37 @@ class HavenMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: message.data["title"] ?: return
         val body = message.notification?.body ?: message.data["body"].orEmpty()
-        showNotification(title, body, message.data[EXTRA_NOTIFICATION_TYPE])
+        showNotification(
+            title,
+            body,
+            message.data[EXTRA_NOTIFICATION_TYPE],
+            message.data[EXTRA_TARGET_ID]
+        )
     }
 
-    private fun showNotification(title: String, body: String, type: String?) {
+    //each notification type goes to its own channel
+    private fun channelFor(type: String?): Int = when (type) {
+        TYPE_CHORE_HANDOVER, TYPE_HANDOVER_RESPONSE -> R.string.channel_chores_id
+        TYPE_ROOMMATE_ACCEPTED -> R.string.channel_roommates_id
+        else -> R.string.channel_expenses_id
+    }
+
+    enum class NotificationTarget { LEDGER, CHORES, ROOMMATES }
+
+    fun targetFor(type: String?): NotificationTarget? = when (type) {
+        TYPE_EXPENSE -> NotificationTarget.LEDGER
+        TYPE_CHORE_HANDOVER, TYPE_HANDOVER_RESPONSE -> NotificationTarget.CHORES
+        TYPE_ROOMMATE_ACCEPTED -> NotificationTarget.ROOMMATES
+        else -> null
+    }
+    private fun showNotification(title: String, body: String, type: String?, targetId: String?) {
         //getting the notification manager
         val manager = NotificationManagerCompat.from(this)
         //user turned notifications off
         if (!manager.areNotificationsEnabled()) return
+
+        //different id each time, so a second notification doesn't replace the first
+        val notificationId = System.currentTimeMillis().toInt()
 
         //tapping the notification
         //intent is a way to communicate between android objects
@@ -51,13 +79,16 @@ class HavenMessagingService : FirebaseMessagingService() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             //the type of notification so that it can be referred to in the main activity
             .putExtra(EXTRA_NOTIFICATION_TYPE, type)
+            .putExtra(EXTRA_TARGET_ID, targetId)
+
         //Pending intent stores the action to be executed
+        //unique request code so two notifications don't share (and overwrite) one PendingIntent
         val openApp = PendingIntent.getActivity(
-            this, 0, intent,
+            this, notificationId, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(this, getString(R.string.channel_expenses_id))
+        val notification = NotificationCompat.Builder(this, getString(channelFor(type)))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
@@ -68,8 +99,7 @@ class HavenMessagingService : FirebaseMessagingService() {
             .build()
 
         try {
-            //different id each time, so a second expense doesn't replace the first notification
-            manager.notify(System.currentTimeMillis().toInt(), notification)
+            manager.notify(notificationId, notification)
         } catch (e: SecurityException) {
             //permission was taken away between the check above and now
             Log.w(TAG, "notification permission missing", e)

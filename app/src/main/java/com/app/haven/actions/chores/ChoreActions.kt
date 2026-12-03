@@ -36,7 +36,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
 
-// Groups together all the information needed by the automatic assignment algorithm.
+// Groups together all the information needed by the automatic assignment algorithm
 // Instead of making separate database calls from the ViewModel, we load the members,
 // their completion history, and currently open chores in one place.
 // The ViewModel passes this data to AutoAssign.kt to decide who should get a chore.

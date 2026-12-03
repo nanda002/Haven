@@ -1,23 +1,32 @@
 package com.app.haven.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
 // Haven light blue theme
 val HavenBlue = Color(0xFF1F5F96)
 val HavenBlueDark = Color(0xFF123F6B)
 val HavenBlueContainer = Color(0xFFD6E9FA)
 val HavenBackground = Color(0xFFF2F8FD)
-val HavenOutline = Color(0xFF9DB8CF)
 
-// Ledger screen: pastel blue background with white cards and dark text (fixed, not wallpaper-based)
-val LedgerBackground = Color(0xFFE3F2FD)  // pastel light blue
-val LedgerCard = Color.White
-val LedgerText = Color(0xFF1C1B1F)        // near-black
-val LedgerMuted = Color(0xFF757575)       // grey for secondary icons (e.g. delete); readable on white
+// Welcome screen colors. Use as HavenColors.InkNavy, HavenColors.TileGradient, and so on.
+object HavenColors {
+    // text
+    val InkNavy = Color(0xFF0F1E33)      // near-black navy for the name
+    val Slate = Color(0xFF51647A)        // softer text for taglines and hints
+
+    // icon tile and button gradient
+    val TileTop = Color(0xFF2A62A3)
+    val TileBottom = Color(0xFF163F73)
+    val TileGradient = Brush.verticalGradient(listOf(TileTop, TileBottom))
+    val TileBorder = Color.White.copy(alpha = 0.15f)
+
+    // background
+    val SkyTop = Color(0xFFDCEBFA)
+    val SkyBottom = Color(0xFFF7FAFE)
+    val WelcomeBackground = Brush.verticalGradient(listOf(SkyTop, SkyBottom))
+    val Glow = Color(0xFFBBD4F0)         // soft circle behind the logo
+
+    // tinted shadow
+    val BlueShadow = Color(0xFF1B4F8A).copy(alpha = 0.25f)
+}

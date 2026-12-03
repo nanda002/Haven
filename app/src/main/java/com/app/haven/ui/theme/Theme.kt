@@ -1,7 +1,6 @@
 package com.app.haven.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -11,14 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
+// Dark mode is switched off by default. This is a simple blue-toned fallback in case it is ever turned on.
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80,
-    background = Color(0xFF1C1B1F),
-    surface = Color(0xFF1C1B1F),
-    onBackground = Color(0xFFE6E1E5),
-    onSurface = Color(0xFFE6E1E5)
+    primary = Color(0xFF9CC9F0),
+    onPrimary = HavenBlueDark,
+    secondary = Color(0xFFB4C7DB),
+    tertiary = Color(0xFF8FB8D9),
+    background = Color(0xFF111A24),
+    surface = Color(0xFF111A24),
+    onBackground = Color(0xFFE6EDF4),
+    onSurface = Color(0xFFE6EDF4)
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -30,7 +31,7 @@ private val LightColorScheme = lightColorScheme(
 
     secondary = Color(0xFF52677D),
     onSecondary = Color.White,
-    secondaryContainer = HavenBlueContainer,   // nav bar highlight, chips
+    secondaryContainer = HavenBlueContainer,
     onSecondaryContainer = HavenBlueDark,
 
     tertiary = Color(0xFF4A7FA8),
@@ -48,7 +49,6 @@ private val LightColorScheme = lightColorScheme(
     inverseSurface = Color(0xFF2F3A45),
     inverseOnSurface = Color(0xFFEFF5FA),
 
-    // cards, nav bar, dialogs, text fields all draw from these
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color(0xFFEAF3FF),
     surfaceContainer = Color(0xFFEAF3FA),
@@ -70,7 +70,6 @@ fun HavenTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }

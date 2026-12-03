@@ -5,4 +5,10 @@
     <string name="channel_expenses_id" translatable="false">expenses</string>
     <string name="channel_expenses_name">Household activity</string>
     <string name="channel_expenses_description">Expenses you\'re part of and payments between you and your roommates</string>
+    <string name="channel_chores_id">chores</string>
+    <string name="channel_chores_name">Chore hand-overs</string>
+    <string name="channel_chores_description">When a roommate hands a chore over to you or responds to your hand-over</string>
+    <string name="channel_roommates_id">roommates</string>
+    <string name="channel_roommates_name">Roommates</string>
+    <string name="channel_roommates_description">Roommate invites and acceptances</string>
 </resources>

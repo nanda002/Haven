@@ -26,33 +26,40 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.app.haven.view.authUI.WelcomeScreen
+import com.app.haven.notifications.HavenMessagingService
+import com.app.haven.notifications.NotificationTarget.Companion.targetFor
+
 
 class MainActivity : ComponentActivity() {
 
-    //true after tapping an expense notification
-    private var openLedger by mutableStateOf(false)
+    // true after tapping an expense notification
+    private var pendingTarget by mutableStateOf<NotificationTarget?>(null)
 
-    //if the app is closed, and the user taps on an expense notification
-    //we want the user to be led to the ledger tab
+    // If the app is closed, and the user taps on an expense notification
+    // We want the user to be led to the ledger tab
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        //checks if app was opened by tapping a notification
-        if (savedInstanceState == null) openLedger = intent.isExpenseNotification()
+
+        // Checks if app was opened by tapping a notification
+        if (savedInstanceState == null) pendingTarget = targetFor(intent.getStringExtra(EXTRA_NOTIFICATION_TYPE))
         setContent {
             HavenTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    HavenApp(openLedger = openLedger, onLedgerOpened = { openLedger = false })
+                    HavenApp(
+                        pendingTarget = pendingTarget,
+                        onTargetHandled = { pendingTarget = null }
+                    )
                 }
             }
         }
     }
 
-    //app was already open when the notification was tapped
+    // App was already open when the notification was tapped
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.isExpenseNotification()) openLedger = true
+        targetFor(intent.getStringExtra(EXTRA_NOTIFICATION_TYPE))?.let { pendingTarget = it }
     }
 }
 

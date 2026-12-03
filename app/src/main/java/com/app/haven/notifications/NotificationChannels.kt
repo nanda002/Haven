@@ -7,15 +7,22 @@ import android.os.Build
 import com.app.haven.R
 
 fun createNotificationChannels(context: Context) {
-    //android 8 introduced notification channels
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-    //creating a notificiation channel for expenses
-    val expenses = NotificationChannel(
-        context.getString(R.string.channel_expenses_id),
-        context.getString(R.string.channel_expenses_name),
-        //high priority to display the notification banner
+    // registers the channel with notif manager
+    val manager = context.getSystemService(NotificationManager::class.java)
+
+    // high priority to display the notification banner
+    fun channel(id: Int, name: Int, desc: Int) = NotificationChannel(
+        context.getString(id),
+        context.getString(name),
         NotificationManager.IMPORTANCE_HIGH
-    ).apply { description = context.getString(R.string.channel_expenses_description) }
-    //registers the channel with notif manager
-    context.getSystemService(NotificationManager::class.java).createNotificationChannel(expenses)
+    ).apply { description = context.getString(desc) }
+
+    manager.createNotificationChannels(
+        listOf(
+            channel(R.string.channel_expenses_id, R.string.channel_expenses_name, R.string.channel_expenses_description),
+            channel(R.string.channel_chores_id, R.string.channel_chores_name, R.string.channel_chores_description),
+            channel(R.string.channel_roommates_id, R.string.channel_roommates_name, R.string.channel_roommates_description)
+        )
+    )
 }
