@@ -16,8 +16,10 @@ import com.app.haven.viewmodel.household.HouseholdViewModel
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.app.haven.view.common.deleteAccountUI.DeleteAccountDialog
+import com.app.haven.view.expenseUI.JoinExpensesScreen
 
-private enum class SetupMode { CHOOSE, CREATE, JOIN }
+
+private enum class SetupMode { CHOOSE, CREATE, JOIN, JOIN_EXPENSES }
 
 @Composable
 fun HouseholdSetupScreen(
@@ -32,6 +34,7 @@ fun HouseholdSetupScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val username by vm.username.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(SetupMode.CHOOSE) }
+    var joined by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     var name by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     // JOIN starts on the camera; true once the user chose to type the code instead
@@ -51,10 +54,16 @@ fun HouseholdSetupScreen(
         )
     }
 
+    val j = joined
+    if (mode == SetupMode.JOIN_EXPENSES && j != null) {
+        JoinExpensesScreen(householdId = j.first, myUid = j.second, onDone = onDone)
+        return
+    }
+
     if (mode == SetupMode.JOIN && !manual) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             JoinScanScreen(
-                onCode = { scanned -> code = scanned; vm.join(scanned, onDone) },
+                onCode = { scanned -> code = scanned; vm.join(scanned) {hid, uid -> joined = hid to uid; mode = SetupMode.JOIN_EXPENSES }},
                 onEnterManually = { manual = true; vm.clearError() },
                 onBack = { mode = SetupMode.CHOOSE; vm.clearError() },
                 onRetry = { vm.clearError() },
@@ -104,9 +113,11 @@ fun HouseholdSetupScreen(
                     )
                     FormFooter(ui.error, ui.loading, "Join",
                         enabled = code.length == InputLimits.INVITE_CODE,
-                        onSubmit = { vm.join(code, onDone) },
+                        onSubmit = { vm.join(code) {hid, uid -> joined = hid to uid; mode = SetupMode.JOIN_EXPENSES } },
                         onBack = { manual = false; vm.clearError() })
                 }
+
+                SetupMode.JOIN_EXPENSES -> {}
             }
         }
     }
