@@ -31,6 +31,8 @@ fun HomeScreen(
     onOpenLedger: () -> Unit,
     onOpenChores: () -> Unit,
     onOpenGrocery: () -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onOpenVacationMode: () -> Unit = {},
     vm: HomeViewModel = viewModel()
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -55,7 +57,9 @@ fun HomeScreen(
                     householdId = householdId,
                     myUid = myUid,
                     onProfile = { scope.launch { drawerState.close() }; onOpenProfile() },
-                    onHousehold = { scope.launch { drawerState.close() }; onOpenHouseholdDetails() }
+                    onHousehold = { scope.launch { drawerState.close() }; onOpenHouseholdDetails() },
+                    onVacationMode = { scope.launch { drawerState.close() }; onOpenVacationMode() },
+                    onSettings = { scope.launch { drawerState.close() }; onOpenSettings() }
                 )
             }
         }
@@ -100,6 +104,8 @@ private fun HomeDrawer(
     myUid: String,
     onProfile: () -> Unit,
     onHousehold: () -> Unit,
+    onVacationMode: () -> Unit,
+    onSettings: () -> Unit,
     membersVm: HouseholdMembersViewModel = viewModel(factory = HouseholdMembersViewModel.factory(householdId))
 ) {
     val members by membersVm.members.collectAsStateWithLifecycle()
@@ -109,7 +115,9 @@ private fun HomeDrawer(
         photoUrl = me?.photoUrl,
         selected = null,
         onProfile = onProfile,
-        onHousehold = onHousehold
+        onHousehold = onHousehold,
+        onVacationMode = onVacationMode,
+        onSettings = onSettings
     )
 }
 // Balance card; tap opens the Ledger tab

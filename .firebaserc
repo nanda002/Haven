@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "haven-60e97"
-  }
+    "default": "haven-60e97",
+    "defaultt": "haven-60e97"
+  },
+  "targets": {},
+  "etags": {}
 }

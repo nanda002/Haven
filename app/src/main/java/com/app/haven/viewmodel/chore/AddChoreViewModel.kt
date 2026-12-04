@@ -242,7 +242,8 @@ class AddChoreViewModel(
                 originalAssigneeName = base?.originalAssigneeName ?: assigneeName,
                 originalForEpochDay = base?.originalForEpochDay ?: dueEpochDay,
                 // fixed for the life of the chore: an edit keeps what was saved, only a new chore gets one
-                rotationOrder = if (automatic) savedOrder else (base?.rotationOrder ?: savedOrder)
+                rotationOrder = if (automatic) savedOrder else (base?.rotationOrder ?: savedOrder),
+                createdByUid = base?.createdByUid ?: myUid
             )
             val result = if (base == null) chores.addChore(householdId, chore)
             else chores.updateChore(householdId, chore)

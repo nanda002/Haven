@@ -1,6 +1,8 @@
 package com.app.haven.navigation
 
 import com.app.haven.view.vacationUI.VacationSetupScreen
+import com.app.haven.view.vacationUI.VacationModeScreen
+import com.app.haven.view.common.settingsUI.SettingsScreen
 import com.app.haven.view.choreUI.TransferNotices
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -40,6 +42,7 @@ import com.app.haven.view.homeUI.HomeScreen
 import com.app.haven.view.homeUI.HouseholdDetailsScreen
 import com.app.haven.viewmodel.expense.ExpensePrefill
 import com.app.haven.view.choreUI.ChoreHistoryScreen
+import com.app.haven.notifications.NotificationTarget
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -50,13 +53,18 @@ private val tabs = listOf(
     Tab("grocery_tab", "Grocery", Icons.Default.ShoppingCart)
 )
 
+// screens opened from Home that keep the Home tab highlighted
+private val homeSubScreens = setOf(
+    "profile", "household_details", "vacation", "settings", "vacation_mode"
+)
+
 @Composable
 fun MainScaffold(
     onLogout: () -> Unit,
     onLeftHousehold: () -> Unit,
-    //true after tapping an expense notification
-    openLedger: Boolean = false,
-    onLedgerOpened: () -> Unit = {}
+    //set after tapping a notification
+    pendingTarget: NotificationTarget? = null,
+    onTargetHandled: () -> Unit = {}
 ) {
     //object that remembers the back stack
     val nav = rememberNavController()
@@ -78,12 +86,18 @@ fun MainScaffold(
         }
     }
 
-    //opened from an expense notification to show the ledger
-    LaunchedEffect(openLedger) {
-        if (openLedger) {
-            goToTab("ledger_tab")
-            onLedgerOpened()
+    //opened from a notification: go to the screen it is about
+    LaunchedEffect(pendingTarget) {
+        when (pendingTarget) {
+            NotificationTarget.LEDGER -> goToTab("ledger_tab")
+            NotificationTarget.CHORES -> goToTab("chores_tab")
+            NotificationTarget.ROOMMATES -> {
+                goToTab("home")
+                nav.navigate("household_details")
+            }
+            null -> return@LaunchedEffect
         }
+        onTargetHandled()
     }
 
     Scaffold(
@@ -95,7 +109,7 @@ fun MainScaffold(
                         //basically checks if the current selected tab has any other screens, and this will remain highlighted
                         //if the user goes to those screens
                         selected = currentDest?.hierarchy?.any { it.route == tab.route } == true ||
-                                (tab.route == "home" && currentDest?.route in setOf("profile", "household_details", "vacation")),
+                                (tab.route == "home" && currentDest?.route in homeSubScreens),
                         onClick = { goToTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label) }
@@ -112,170 +126,182 @@ fun MainScaffold(
                 }
             }
             NavHost(nav, startDestination = "home", modifier = Modifier.weight(1f)) {
-            composable("home") {
-                val user = userResult?.getOrNull()
-                HomeScreen(
-                    householdId = user?.householdId,
-                    myUid = user?.uid,
-                    //the different routes from the home screen
-                    onOpenProfile = { nav.navigate("profile") },
-                    onOpenHouseholdDetails = { nav.navigate("household_details") },
-                    onOpenLedger = { goToTab("ledger_tab") },
-                    onOpenChores = { goToTab("chores_tab") },
-                    onOpenGrocery = { goToTab("grocery_tab") })
-            }
-            navigation(startDestination = "ledger", route = "ledger_tab") {
-                composable("ledger") {
-                    WithHousehold(userResult) { householdId, myUid ->
-                        LedgerScreen(
-                            householdId, myUid,
-                            onAddExpense = { nav.navigate("ledger/add") },
-                            onEditExpense = { id -> nav.navigate("ledger/edit/$id") },
-                            onOpenBalances = { nav.navigate("ledger/balances") }
-                        )
-                    }
-                }
-                // balances with each member + settle up
-                composable("ledger/balances") {
-                    WithHousehold(userResult) { householdId, myUid ->
-                        SettleExpenseScreen(householdId, myUid, onClose = { nav.popBackStack() })
-                    }
-                }
-                // new expense; "ledger/add" alone is a blank form (or the saved draft),
-                // amount (cents) + desc come from the grocery list and start the form filled in,
-                // items = comma-separated grocery item ids, taken off the list once the expense is saved
-                composable(
-                    "ledger/add?amount={amount}&desc={desc}&items={items}",
-                    arguments = listOf(
-                        navArgument("amount") { type = NavType.LongType; defaultValue = -1L },
-                        navArgument("desc") { type = NavType.StringType; nullable = true; defaultValue = null },
-                        navArgument("items") { type = NavType.StringType; nullable = true; defaultValue = null }
-                    )
-                ) { entry ->
-                    val amount = entry.arguments?.getLong("amount") ?: -1L
-                    val desc = entry.arguments?.getString("desc")
-                    val itemIds = entry.arguments?.getString("items").orEmpty().split(",").filter { it.isNotBlank() }
-                    val prefill = if (amount > 0 && desc != null) ExpensePrefill(amount, desc, groceryItemIds = itemIds) else null
-                    WithHousehold(userResult) { householdId, myUid ->
-                        AddExpenseScreen(householdId, myUid, onDone = { nav.popBackStack() }, prefill = prefill)
-                    }
-                }
-                // same form as add, pre-filled with the expense
-                composable("ledger/edit/{expenseId}") { entry ->
-                    val expenseId = entry.arguments?.getString("expenseId")
-                    WithHousehold(userResult) { householdId, myUid ->
-                        AddExpenseScreen(householdId, myUid, onDone = { nav.popBackStack() }, expenseId = expenseId)
-                    }
-                }
-            }
-            // opened from "Profile" in the Home menu
-            composable("profile") { ProfileScreen(onOpenVacationSetup = { nav.navigate("vacation") }, onClose = { nav.popBackStack() }, onLogout = onLogout) }
-            // opened from the Vacation Mode switch on the Profile
-            composable("vacation") {
-                WithHousehold(userResult) { householdId, myUid ->
-                    VacationSetupScreen(
-                        householdId, myUid,
-                        onClose = { nav.popBackStack() },
+                composable("home") {
+                    val user = userResult?.getOrNull()
+                    HomeScreen(
+                        householdId = user?.householdId,
+                        myUid = user?.uid,
+                        //the different routes from the home screen
+                        onOpenProfile = { nav.navigate("profile") },
+                        onOpenHouseholdDetails = { nav.navigate("household_details") },
+                        onOpenLedger = { goToTab("ledger_tab") },
                         onOpenChores = { goToTab("chores_tab") },
-                        onActivated = { nav.popBackStack() }
+                        onOpenGrocery = { goToTab("grocery_tab") },
+                        onOpenSettings = { nav.navigate("settings") },
+                        onOpenVacationMode = { nav.navigate("vacation_mode") }
                     )
                 }
-            }
-            composable("household_details") {
-                val user = userResult?.getOrNull()
-                HouseholdDetailsScreen(
-                    myUid = user?.uid,
-                    onLeftHousehold = onLeftHousehold,
-                    onBack = { nav.popBackStack() }
-                )
-            }
-
-// chores tab: list screen + add form, grouped so the Chores tab stays highlighted on inner screens
-            navigation(startDestination = "chores", route = "chores_tab") {
-                composable("chores") {
-                    WithHousehold(userResult) { householdId, myUid ->
-                        ChoresScreen(
-                            householdId, myUid,
-                            onAddChore = { nav.navigate("chores/add") },
-                            onEditChore = { id -> nav.navigate("chores/edit/$id") },
-                            onOpenHistory = { nav.navigate("chores/history") }
+                navigation(startDestination = "ledger", route = "ledger_tab") {
+                    composable("ledger") {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            LedgerScreen(
+                                householdId, myUid,
+                                onAddExpense = { nav.navigate("ledger/add") },
+                                onEditExpense = { id -> nav.navigate("ledger/edit/$id") },
+                                onOpenBalances = { nav.navigate("ledger/balances") }
+                            )
+                        }
+                    }
+                    // balances with each member + settle up
+                    composable("ledger/balances") {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            SettleExpenseScreen(householdId, myUid, onClose = { nav.popBackStack() })
+                        }
+                    }
+                    // new expense; "ledger/add" alone is a blank form (or the saved draft),
+                    // amount (cents) + desc come from the grocery list and start the form filled in,
+                    // items = comma-separated grocery item ids, taken off the list once the expense is saved
+                    composable(
+                        "ledger/add?amount={amount}&desc={desc}&items={items}",
+                        arguments = listOf(
+                            navArgument("amount") { type = NavType.LongType; defaultValue = -1L },
+                            navArgument("desc") { type = NavType.StringType; nullable = true; defaultValue = null },
+                            navArgument("items") { type = NavType.StringType; nullable = true; defaultValue = null }
                         )
+                    ) { entry ->
+                        val amount = entry.arguments?.getLong("amount") ?: -1L
+                        val desc = entry.arguments?.getString("desc")
+                        val itemIds = entry.arguments?.getString("items").orEmpty().split(",").filter { it.isNotBlank() }
+                        val prefill = if (amount > 0 && desc != null) ExpensePrefill(amount, desc, groceryItemIds = itemIds) else null
+                        WithHousehold(userResult) { householdId, myUid ->
+                            AddExpenseScreen(householdId, myUid, onDone = { nav.popBackStack() }, prefill = prefill)
+                        }
+                    }
+                    // same form as add, pre-filled with the expense
+                    composable("ledger/edit/{expenseId}") { entry ->
+                        val expenseId = entry.arguments?.getString("expenseId")
+                        WithHousehold(userResult) { householdId, myUid ->
+                            AddExpenseScreen(householdId, myUid, onDone = { nav.popBackStack() }, expenseId = expenseId)
+                        }
                     }
                 }
-
-                composable("chores/add") {
-                    WithHousehold(userResult) { householdId, myUid ->
-                        AddChoreScreen(householdId, myUid, onDone = { nav.popBackStack() })
-                    }
-                }
-                composable("chores/history") {
-                    WithHousehold(userResult) { householdId, _ ->
-                        ChoreHistoryScreen(householdId, onBack = { nav.popBackStack() })
-                    }
-                }
-
-                // same form, filled in with an existing chore
-                composable("chores/edit/{choreId}") { entry ->
-                    val choreId = entry.arguments?.getString("choreId")
-                    WithHousehold(userResult) { householdId, myUid ->
-                        AddChoreScreen(householdId, myUid, choreId = choreId, onDone = { nav.popBackStack() })
-                    }
-                }
-            }
-
-            // grocery tab: shared list + Enter prices, grouped so the Grocery tab stays highlighted
-            navigation(startDestination = "grocery", route = "grocery_tab") {
-                composable("grocery") { entry ->
-                    val scannedCode by entry.savedStateHandle
-                        .getStateFlow<String?>("scannedCode", null)
-                        .collectAsStateWithLifecycle()
-                    WithHousehold(userResult) { householdId, myUid ->
-                        GroceryListRoute(
-                            householdId, myUid,
-                            onAddToExpense = { nav.navigate("grocery/prices") },
-                            onShowBought = { nav.navigate("grocery/history") },
-                            onScan = { nav.navigate("grocery/scan") },
-                            scannedCode = scannedCode,
-                            //when the code is sent for the api call, the code can be set to null
-                            onScannedCodeHandled = { entry.savedStateHandle["scannedCode"] = null }
-                        )
-                    }
-                }
-                composable("grocery/scan") {
-                    ScanProductScreen(
-                        onScanned = { code ->
-                            //going back to the main grocery screen with the retrieved code
-                            nav.previousBackStackEntry?.savedStateHandle?.set("scannedCode", code)
-                            nav.popBackStack()
-                        },
-                        onClose = { nav.popBackStack() }
+                // opened from "Profile" in the Home menu
+                composable("profile") { ProfileScreen(onClose = { nav.popBackStack() }, onLogout = onLogout) }
+                // opened from "Settings" in the Home menu: notification switches and camera permission
+                composable("settings") { SettingsScreen(onClose = { nav.popBackStack() }) }
+                // opened from "Vacation mode" in the Home menu: on/off switch
+                composable("vacation_mode") {
+                    VacationModeScreen(
+                        onClose = { nav.popBackStack() },
+                        onOpenVacationSetup = { nav.navigate("vacation") }
                     )
                 }
-                // "Show Bought Items": items grouped under the day they were bought
-                composable("grocery/history") {
-                    WithHousehold(userResult) { householdId, _ ->
-                        BoughtHistoryScreen(householdId, onBack = { nav.popBackStack() })
-                    }
-                }
-                // price per bought item; Continue opens the Add expense form on the Ledger tab, filled in
-                composable("grocery/prices") {
+                // opened from the Vacation mode switch (and from "choose another" on a declined hand-over)
+                composable("vacation") {
                     WithHousehold(userResult) { householdId, myUid ->
-                        AddUpPricesScreen(
+                        VacationSetupScreen(
                             householdId, myUid,
                             onClose = { nav.popBackStack() },
-                            onContinue = { amountCents, description, itemIds ->
-                                //switch to the Ledger (so Back from the form lands on the ledger), then open the form
-                                goToTab("ledger_tab")
-                                nav.navigate(
-                                    "ledger/add?amount=$amountCents&desc=${Uri.encode(description)}" +
-                                        "&items=${Uri.encode(itemIds.joinToString(","))}"
-                                )
-                            }
+                            onOpenChores = { goToTab("chores_tab") },
+                            onActivated = { nav.popBackStack() }
                         )
                     }
                 }
+                composable("household_details") {
+                    val user = userResult?.getOrNull()
+                    HouseholdDetailsScreen(
+                        myUid = user?.uid,
+                        onLeftHousehold = onLeftHousehold,
+                        onBack = { nav.popBackStack() }
+                    )
+                }
+
+                // chores tab: list screen + add form, grouped so the Chores tab stays highlighted on inner screens
+                navigation(startDestination = "chores", route = "chores_tab") {
+                    composable("chores") {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            ChoresScreen(
+                                householdId, myUid,
+                                onAddChore = { nav.navigate("chores/add") },
+                                onEditChore = { id -> nav.navigate("chores/edit/$id") },
+                                onOpenHistory = { nav.navigate("chores/history") }
+                            )
+                        }
+                    }
+
+                    composable("chores/add") {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            AddChoreScreen(householdId, myUid, onDone = { nav.popBackStack() })
+                        }
+                    }
+                    composable("chores/history") {
+                        WithHousehold(userResult) { householdId, _ ->
+                            ChoreHistoryScreen(householdId, onBack = { nav.popBackStack() })
+                        }
+                    }
+
+                    // same form, filled in with an existing chore
+                    composable("chores/edit/{choreId}") { entry ->
+                        val choreId = entry.arguments?.getString("choreId")
+                        WithHousehold(userResult) { householdId, myUid ->
+                            AddChoreScreen(householdId, myUid, choreId = choreId, onDone = { nav.popBackStack() })
+                        }
+                    }
+                }
+
+                // grocery tab: shared list + Enter prices, grouped so the Grocery tab stays highlighted
+                navigation(startDestination = "grocery", route = "grocery_tab") {
+                    composable("grocery") { entry ->
+                        val scannedCode by entry.savedStateHandle
+                            .getStateFlow<String?>("scannedCode", null)
+                            .collectAsStateWithLifecycle()
+                        WithHousehold(userResult) { householdId, myUid ->
+                            GroceryListRoute(
+                                householdId, myUid,
+                                onAddToExpense = { nav.navigate("grocery/prices") },
+                                onShowBought = { nav.navigate("grocery/history") },
+                                onScan = { nav.navigate("grocery/scan") },
+                                scannedCode = scannedCode,
+                                //when the code is sent for the api call, the code can be set to null
+                                onScannedCodeHandled = { entry.savedStateHandle["scannedCode"] = null }
+                            )
+                        }
+                    }
+                    composable("grocery/scan") {
+                        ScanProductScreen(
+                            onScanned = { code ->
+                                //going back to the main grocery screen with the retrieved code
+                                nav.previousBackStackEntry?.savedStateHandle?.set("scannedCode", code)
+                                nav.popBackStack()
+                            },
+                            onClose = { nav.popBackStack() }
+                        )
+                    }
+                    // "Show Bought Items": items grouped under the day they were bought
+                    composable("grocery/history") {
+                        WithHousehold(userResult) { householdId, _ ->
+                            BoughtHistoryScreen(householdId, onBack = { nav.popBackStack() })
+                        }
+                    }
+                    // price per bought item; Continue opens the Add expense form on the Ledger tab, filled in
+                    composable("grocery/prices") {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            AddUpPricesScreen(
+                                householdId, myUid,
+                                onClose = { nav.popBackStack() },
+                                onContinue = { amountCents, description, itemIds ->
+                                    //switch to the Ledger (so Back from the form lands on the ledger), then open the form
+                                    goToTab("ledger_tab")
+                                    nav.navigate(
+                                        "ledger/add?amount=$amountCents&desc=${Uri.encode(description)}" +
+                                                "&items=${Uri.encode(itemIds.joinToString(","))}"
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
             }
-        }
         }
     }
 }

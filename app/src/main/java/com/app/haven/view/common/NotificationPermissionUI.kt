@@ -51,57 +51,6 @@ fun AskForNotificationsOnce() {
     }
 }
 
-@Composable
-fun NotificationsCard() {
-    val context = LocalContext.current
-    val activity = LocalActivity.current
-    var enabled by remember { mutableStateOf(notificationsEnabled(context)) }
-
-    LifecycleResumeEffect(Unit) {
-        enabled = notificationsEnabled(context)
-        onPauseOrDispose { }
-    }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        enabled = notificationsEnabled(context)
-    }
-
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Notifications", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-            Column(Modifier.weight(1f)) {
-                Text(if (enabled) "On" else "Off", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (enabled) "You'll hear when a roommate adds an expense you're part of!"
-                    else "Turn them on to hear when a roommate adds an expense you're part of.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = { wantOn ->
-                    when {
-                        //user wants to turn it off
-                        !wantOn -> openNotificationSettings(context)
-                        //Android only allows popups for permissions twice on devices
-                        //user wants it on
-                        canShowPermissionDialog(context, activity) -> {
-                            NotificationPrefs.markRequested(context)
-                            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                        //user wants it on but dialog cant be shown anymore
-                        else -> openNotificationSettings(context)
-                    }
-                },
-                modifier = Modifier.semantics { contentDescription = "Notifications" }
-            )
-            }
-        }
-    }
-}
 
 private fun canShowPermissionDialog(context: android.content.Context, activity: android.app.Activity?): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false   //no dialog before Android 13
@@ -109,4 +58,32 @@ private fun canShowPermissionDialog(context: android.content.Context, activity: 
     if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) return false
     return !NotificationPrefs.requestedBefore(context) ||
         (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission))
+}
+
+// "Notifications (all)" row for Settings: shows the phone's permission, turning on asks for it
+// (or opens the phone's settings if the popup can't be shown any more)
+@Composable
+fun NotificationsAllRow(enabled: Boolean, onPermissionResult: () -> Unit) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        onPermissionResult()
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Notifications (all)", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(
+            checked = enabled,
+            onCheckedChange = { wantOn ->
+                when {
+                    !wantOn -> openNotificationSettings(context)
+                    canShowPermissionDialog(context, activity) -> {
+                        NotificationPrefs.markRequested(context)
+                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    else -> openNotificationSettings(context)
+                }
+            },
+            modifier = Modifier.semantics { contentDescription = "Notifications" }
+        )
+    }
 }

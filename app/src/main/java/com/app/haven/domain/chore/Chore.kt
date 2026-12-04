@@ -27,7 +27,8 @@ data class Chore(
     val originalAssigneeUid: String = "",        // who this occurrence was first given to, before any hand-over
     val originalAssigneeName: String = "",
     val originalForEpochDay: Long = 0L,          // the occurrence those two belong to, so a new occurrence starts fresh
-    val rotationOrder: List<String> = emptyList()   // automatic repeating chores: roommate uids in priority order, saved once and never recalculated
+    val rotationOrder: List<String> = emptyList(),   // automatic repeating chores: roommate uids in priority order, saved once and never recalculated
+    val createdByUid: String = ""
 )
 
 data class Assignee(val uid: String, val name: String)

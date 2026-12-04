@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.haven.domain.chore.titleCase
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Settings
 
 private val Navy = Color(0xFF1F3A5F)
 private val SelectedBg = Color(0xFFD3E4FA)
@@ -26,7 +28,9 @@ fun DrawerContent(
     photoUrl: String?,
     selected: String?,
     onProfile: () -> Unit,
-    onHousehold: () -> Unit
+    onHousehold: () -> Unit,
+    onVacationMode: () -> Unit,
+    onSettings: () -> Unit
 ) {
     ModalDrawerSheet(
         drawerContainerColor = Color.White,   // set in the theme file
@@ -53,6 +57,10 @@ fun DrawerContent(
         DrawerRow("Profile", Icons.Outlined.Person, selected == "profile", onProfile)
         Spacer(Modifier.height(8.dp))
         DrawerRow("Household", Icons.Outlined.Home, selected == "household", onHousehold)
+        Spacer(Modifier.height(8.dp))
+        DrawerRow("Vacation mode", Icons.Outlined.DateRange, selected == "vacation", onVacationMode)
+        Spacer(Modifier.height(8.dp))
+        DrawerRow("Settings", Icons.Outlined.Settings, selected == "settings", onSettings)
     }
 }
 

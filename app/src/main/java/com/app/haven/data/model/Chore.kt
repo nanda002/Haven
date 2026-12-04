@@ -33,6 +33,7 @@ data class Chore(
     val originalAssigneeName: String = "",
     val originalForEpochDay: Long = 0L,
     val rotationOrder: List<String> = emptyList(),   // saved priority order (uids); missing on older chores, which fall back
+    val createdByUid: String = "",
     @ServerTimestamp val createdAt: Date? = null
 )
 
@@ -49,7 +50,8 @@ fun Chore.toDomain() = DomainChore(
     ownerUid = ownerUid,
     originalAssigneeUid = originalAssigneeUid, originalAssigneeName = originalAssigneeName,
     originalForEpochDay = originalForEpochDay,
-    rotationOrder = rotationOrder
+    rotationOrder = rotationOrder,
+    createdByUid = createdByUid
 )
 
 // Converts the domain Chore model into the Firestore data model
@@ -64,5 +66,6 @@ fun DomainChore.toData() = Chore(
     scope = scope, ownerUid = ownerUid,
     originalAssigneeUid = originalAssigneeUid, originalAssigneeName = originalAssigneeName,
     originalForEpochDay = originalForEpochDay,
-    rotationOrder = rotationOrder
+    rotationOrder = rotationOrder,
+    createdByUid = createdByUid
 )
