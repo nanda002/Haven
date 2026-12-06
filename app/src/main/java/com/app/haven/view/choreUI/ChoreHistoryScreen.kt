@@ -13,7 +13,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.haven.domain.chore.ChoreCompletion
 import com.app.haven.domain.chore.formatEpochDay
-import com.app.haven.view.common.PageHeader
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.HavenPageTitleStyle
+import com.app.haven.ui.theme.Apricot
+import com.app.haven.ui.theme.ApricotSoft
+import com.app.haven.ui.theme.OffWhite
+import com.app.haven.ui.theme.Hairline
 import com.app.haven.viewmodel.chore.ChoreHistoryState
 import com.app.haven.viewmodel.chore.ChoreHistoryViewModel
 
@@ -26,8 +40,47 @@ fun ChoreHistoryScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        PageHeader("Chore history", onBack)
+    Column(
+        Modifier.fillMaxSize().background(OffWhite)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ApricotSoft)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = HavenBlue
+                    )
+                }
+
+                Text(
+                    "CHORE HISTORY",
+                    style = HavenPageTitleStyle.copy(
+                        fontSize = 22.sp,
+                        letterSpacing = 2.sp
+                    ),
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            Text(
+                "A little progress, every day.",
+                style = MaterialTheme.typography.bodySmall,
+                color = HavenBlue.copy(alpha = 0.65f)
+            )
+        }
         when (val s = state) {
             ChoreHistoryState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             ChoreHistoryState.Error -> Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -38,11 +91,27 @@ fun ChoreHistoryScreen(
                     Box(Modifier.fillMaxSize(), Alignment.Center) { Text("No finished chores yet") }
                 } else {
                     val byDay = s.items.groupBy { it.completedEpochDay }
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
                         byDay.forEach { (day, list) ->
                             item(key = "day_$day") {
-                                Text(formatEpochDay(day), style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.padding(top = 8.dp))
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 12.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        formatEpochDay(day),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = HavenBlue,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    HorizontalDivider(
+                                        modifier = Modifier.weight(1f),
+                                        color = Apricot.copy(alpha = 0.45f)
+                                    )
+                                }
                             }
                             items(list, key = { it.id }) { HistoryRow(it) }
                         }
@@ -54,10 +123,49 @@ fun ChoreHistoryScreen(
 
 @Composable
 private fun HistoryRow(c: ChoreCompletion) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(c.choreTitle, style = MaterialTheme.typography.titleMedium)
-            Text("Done by ${c.completedByName}", style = MaterialTheme.typography.bodyMedium)
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = Color.White,
+            contentColor = HavenBlue
+        ),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Hairline)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(ApricotSoft, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "Completed",
+                    tint = HavenBlue,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+            Text(
+                c.choreTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = HavenBlue
+            )
+            Text(
+                "Done by ${c.completedByName}",
+                style = MaterialTheme.typography.bodySmall,
+                color = HavenBlue.copy(alpha = 0.65f)
+            )
             if (c.completedByUid != c.assignedToUid) {
                 Text("It was assigned to someone else, picked up when overdue",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -67,5 +175,6 @@ private fun HistoryRow(c: ChoreCompletion) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
     }
 }

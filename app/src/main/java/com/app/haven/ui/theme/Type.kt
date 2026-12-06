@@ -53,3 +53,9 @@ val Typography = Typography(
         letterSpacing = 0.8.sp
     )
 )
+
+val HavenPageTitleStyle = HavenBrandStyle.copy(
+    fontSize = 28.sp,
+    letterSpacing = 5.sp,
+    color = HavenBlue
+)

@@ -22,6 +22,8 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.app.haven.ui.theme.HavenBlue
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
@@ -113,7 +115,12 @@ fun MainScaffold(
                                 (tab.route == "home" && currentDest?.route in homeSubScreens),
                         onClick = { goToTab(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = HavenBlue,
+                            selectedIconColor = Color.White,
+                            selectedTextColor = HavenBlue
+                        ),
                     )
                 }
             }
@@ -140,7 +147,7 @@ fun MainScaffold(
                         onOpenGrocery = { goToTab("grocery_tab") },
                         onOpenSettings = { nav.navigate("settings") },
                         onOpenVacationMode = { nav.navigate("vacation_mode") },
-                        onLogout = onLogout
+                        onLogout = onLogout,
                     )
                 }
                 navigation(startDestination = "ledger", route = "ledger_tab") {

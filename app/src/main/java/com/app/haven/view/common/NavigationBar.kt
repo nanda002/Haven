@@ -1,4 +1,5 @@
 package com.app.haven.view.common
+import com.app.haven.ui.theme.HavenBlue
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,7 +20,7 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.Logout
 
-private val Navy = Color(0xFF1F3A5F)
+private val Navy = HavenBlue
 private val SelectedBg = Color(0xFFD3E4FA)
 private val Grey = Color(0xFF6B7280)
 

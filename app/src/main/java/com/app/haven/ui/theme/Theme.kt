@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 // Dark mode is switched off by default. This is a simple blue-toned fallback in case it is ever turned on.
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF9CC9F0),
-    onPrimary = HavenBlueDark,
+    onPrimary = HavenBlue,
     secondary = Color(0xFFB4C7DB),
     tertiary = Color(0xFF8FB8D9),
     background = Color(0xFF111A24),
@@ -25,38 +25,38 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = HavenBlue,
     onPrimary = Color.White,
-    primaryContainer = HavenBlueContainer,
-    onPrimaryContainer = HavenBlueDark,
-    inversePrimary = Color(0xFF9CC9F0),
+    primaryContainer = PowderBlue,
+    onPrimaryContainer = HavenBlue,
+    inversePrimary = HavenBlueContainer,
 
-    secondary = Color(0xFF52677D),
+    secondary = SlateBlue,
     onSecondary = Color.White,
-    secondaryContainer = HavenBlueContainer,
-    onSecondaryContainer = HavenBlueDark,
+    secondaryContainer = PowderBlue,
+    onSecondaryContainer = HavenBlue,
 
-    tertiary = Color(0xFF4A7FA8),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDCEBF7),
-    onTertiaryContainer = HavenBlueDark,
+    tertiary = Apricot,
+    onTertiary = PlumInk,
+    tertiaryContainer = ApricotSoft,
+    onTertiaryContainer = PlumInk,
 
-    background = HavenBackground,
-    onBackground = Color(0xFF1C1B1F),
-    surface = HavenBackground,
-    onSurface = Color(0xFF1C1B1F),
-    surfaceVariant = Color(0xFFE1EBF3),
-    onSurfaceVariant = Color(0xFF44525F),
+    background = OffWhite,
+    onBackground = PlumInk,
+    surface = OffWhite,
+    onSurface = PlumInk,
+    surfaceVariant = PowderBlue,
+    onSurfaceVariant = SlateBlue,
     surfaceTint = HavenBlue,
-    inverseSurface = Color(0xFF2F3A45),
-    inverseOnSurface = Color(0xFFEFF5FA),
+    inverseSurface = HavenBlue,
+    inverseOnSurface = OffWhite,
 
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFEAF3FF),
-    surfaceContainer = Color(0xFFEAF3FA),
-    surfaceContainerHigh = Color(0xFFE3EEF7),
-    surfaceContainerHighest = Color(0xFFDCE8F2),
+    surfaceContainerLow = OffWhite,
+    surfaceContainer = Color(0xFFF0F3F7),
+    surfaceContainerHigh = Color(0xFFE8EDF3),
+    surfaceContainerHighest = PowderBlue,
 
-    outline = Color(0xFF7A8FA3),
-    outlineVariant = Color(0xFFC3D3E0)
+    outline = SlateBlue,
+    outlineVariant = Hairline
 )
 
 @Composable

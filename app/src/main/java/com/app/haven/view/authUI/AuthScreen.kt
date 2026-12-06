@@ -1,4 +1,5 @@
 package com.app.haven.view.authUI
+import com.app.haven.ui.theme.HavenBlue
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -18,7 +19,7 @@ import com.app.haven.view.common.LimitedTextField
 import com.app.haven.viewmodel.auth.AuthViewModel
 import androidx.compose.ui.unit.sp
 
-private val Navy = Color(0xFF1F3A5F)
+private val Navy = HavenBlue
 
 @Composable
 fun AuthScreen(

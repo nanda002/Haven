@@ -21,6 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.HavenPageTitleStyle
+import com.app.haven.ui.theme.Apricot
+import com.app.haven.ui.theme.ApricotSoft
+import com.app.haven.ui.theme.PlaqueCream
+import com.app.haven.ui.theme.OffWhite
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -121,7 +127,7 @@ fun ChoresScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = OffWhite,
         contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = {
             Column {
@@ -132,31 +138,58 @@ fun ChoresScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onAddChore,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                containerColor = HavenBlue,
+                contentColor = Color.White
             ) { Icon(Icons.Default.Add, contentDescription = "Add chore") }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(
-                Modifier
+            Column(
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, top = 24.dp, end = 16.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(ApricotSoft)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    "Chores",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedButton(onClick = onOpenHistory) { Text("History") }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "CHORES",
+                        style = HavenPageTitleStyle,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+
+                    OutlinedButton(
+                        onClick = onOpenHistory,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = PlaqueCream,
+                            contentColor = HavenBlue
+                        )
+                    ) {
+                        Text(
+                            "History",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    ChoreTabs(
+                        selected = tab,
+                        onSelect = { tabIndex = it.ordinal }
+                    )
+                }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                ChoreTabs(selected = tab, onSelect = { tabIndex = it.ordinal })
-            }
+
             Spacer(Modifier.height(20.dp))
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -207,7 +240,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
         Modifier
             .padding(horizontal = 24.dp)
             .clip(RoundedCornerShape(50))
-            .background(scheme.surfaceVariant.copy(alpha = 0.6f))
+            .background(Apricot.copy(alpha = 0.25f))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -216,7 +249,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) scheme.primaryContainer else Color.Transparent)
+                    .background(if (isSelected) HavenBlue else Color.Transparent)
                     .selectable(selected = isSelected, onClick = { onSelect(option) }, role = Role.Tab)
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -225,7 +258,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
                     option.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+                    color = if (isSelected) Color.White else HavenBlue
                 )
             }
         }
@@ -262,6 +295,7 @@ private fun ChoreList(
                             section.title,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            color = if (section == ChoreSection.OVERDUE) amberTextColor() else HavenBlue,
                             modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
                         )
                         // one white rounded container per section, rows separated by thin dividers
@@ -360,7 +394,13 @@ private fun ChoreItem(
                 Text(
                     trailing,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (status == ChoreStatus.OVERDUE) amberTextColor() else muted
+                    color = if (status == ChoreStatus.OVERDUE) amberTextColor() else muted,
+                    modifier = if (status == ChoreStatus.OVERDUE) {
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ApricotSoft)
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    } else Modifier
                 )
                 Spacer(Modifier.width(8.dp))
             }

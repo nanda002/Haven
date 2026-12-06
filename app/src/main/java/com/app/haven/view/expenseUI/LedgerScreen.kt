@@ -19,6 +19,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.app.haven.viewmodel.home.HomeBalanceState
+import com.app.haven.view.homeUI.HomeBalanceCard
+import com.app.haven.ui.theme.OffWhite
+import com.app.haven.ui.theme.HavenPageTitleStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.PowderBlue
+import com.app.haven.ui.theme.DashboardColors
+import com.app.haven.ui.theme.Hairline
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,17 +93,17 @@ fun LedgerScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),   // outer MainScaffold already handles insets
-        containerColor = MaterialTheme.colorScheme.background,       // pastel blue behind the white cards
+        containerColor = OffWhite,       // pastel blue behind the white cards
         contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             // white with a black + so it pops off the blue background
-            FloatingActionButton(onAddExpense, containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface) {
+            FloatingActionButton(onAddExpense, containerColor = HavenBlue, contentColor = Color.White) {
                 Icon(Icons.Default.Add, contentDescription = "Add expense")
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Box(Modifier.fillMaxSize().padding(padding)) {
             when (val s = state) {
                 LedgerUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 LedgerUiState.Empty -> Text("No expenses yet", Modifier.align(Alignment.Center))
@@ -107,70 +117,83 @@ fun LedgerScreen(
                 //using lazy column for displaying list
                 is LedgerUiState.Success -> LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(top = 16.dp)   // a bit of space above the balance card
+                    contentPadding = PaddingValues(bottom = 88.dp)   // a bit of space above the balance card
                 ) {
-                    // balance card, tap to open the settle up screen
                     item {
-                        ElevatedCard(
-                            onClick = onOpenBalances,
-                            // extra space between the balance card and the expenses below
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(PowderBlue)
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Row(Modifier.fillMaxWidth()) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text("You owe", style = MaterialTheme.typography.labelLarge)
-                                        Text(
-                                            s.balance.iOweCents.money(),
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    Column(Modifier.weight(1f)) {
-                                        Text("You're owed", style = MaterialTheme.typography.labelLarge)
-                                        Text(
-                                            s.balance.owedToMeCents.money(),
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(8.dp))
-                                Text("Tap to see balances and settle up ›", style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                    //Recurring expense card
-                    if (recurring.isNotEmpty()) {
-                        item {
-                            val next = recurring.first()
-                            ElevatedCard(
-                                onClick = onOpenRecurring,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                                colors = CardDefaults.elevatedCardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
+                            Text(
+                                text = "LEDGER",
+                                style = HavenPageTitleStyle,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
+
+                            HomeBalanceCard(
+                                state = HomeBalanceState.Success(s.balance),
+                                showGradient = false,
+                                onClick = onOpenBalances
+                            )
+
+                            TextButton(
+                                onClick = onOpenBalances,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
                             ) {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Repeat, contentDescription = null)
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Recurring (${recurring.size})", style = MaterialTheme.typography.labelLarge)
-                                        Text(
-                                            "Next: ${next.description.capitalized()}, ${next.amountCents.money()} · ${formatEpochDay(next.dueEpochDay)}",
-                                            style = MaterialTheme.typography.bodySmall
+                                Text(
+                                    "View balances and settle up ›",
+                                    color = HavenBlue
+                                )
+                            }
+
+                            if (recurring.isNotEmpty()) {
+                                val next = recurring.first()
+
+                                Card(
+                                    onClick = onOpenRecurring,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = HavenBlue
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Repeat,
+                                            contentDescription = null
                                         )
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                "Recurring (${recurring.size})",
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Text(
+                                                "Next: ${next.description.capitalized()}, ${next.amountCents.money()} · ${formatEpochDay(next.dueEpochDay)}",
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        Text("›")
                                     }
-                                    Text("›", style = MaterialTheme.typography.titleMedium)
                                 }
                             }
                         }
                     }
+
                     item {
                         Row(
-                            Modifier.horizontalScroll(rememberScrollState()),
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CategoryChip("All", s.selectedCategory == null) { vm.onCategorySelected(null) }
@@ -181,7 +204,10 @@ fun LedgerScreen(
                     }
                     // total of what's shown, with the "My expenses" filter on the right
                     item {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text("Total: ${s.categoryTotalCents.money()}", style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.weight(1f))
                             // tapping the label also toggles it (bigger touch target)
@@ -207,8 +233,8 @@ fun LedgerScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.background)
-                                    .padding(vertical = 8.dp)
+                                    .background(OffWhite)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                         items(monthRows, key = { it.expense.id }) { row ->
@@ -219,7 +245,9 @@ fun LedgerScreen(
                                     if (row.locked) scope.launch { snackbar.showSnackbar(LedgerViewModel.LOCKED_MESSAGE) }
                                     else onEditExpense(row.expense.id)
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
                                 colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface)
                             ) {
                                 ListItem(
@@ -230,6 +258,22 @@ fun LedgerScreen(
                                         supportingColor = MaterialTheme.colorScheme.onSurface,
                                         trailingIconColor = MaterialTheme.colorScheme.onSurface
                                     ),
+                                    leadingContent = {
+                                        Box(
+                                            Modifier
+                                                .width(4.dp)
+                                                .height(56.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(
+                                                    when (row.expense.category.name) {
+                                                        "RENT" -> DashboardColors.CategoryRent
+                                                        "UTILITIES" -> DashboardColors.CategoryUtilities
+                                                        "GROCERIES" -> DashboardColors.CategoryGroceries
+                                                        else -> DashboardColors.CategoryOther
+                                                    }
+                                                )
+                                        )
+                                    },
                                     headlineContent = { Text(row.expense.description.capitalized(), fontWeight = FontWeight.SemiBold) },
                                     supportingContent = {
                                         // payer and the user's share on separate lines
@@ -279,19 +323,20 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
+        shape = RoundedCornerShape(50),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.Transparent,
-            selectedContainerColor = Color.Transparent,
-            labelColor = MaterialTheme.colorScheme.onSurface,
-            selectedLabelColor = MaterialTheme.colorScheme.onSurface
+            containerColor = Color.White,
+            selectedContainerColor = HavenBlue,
+            labelColor = HavenBlue,
+            selectedLabelColor = Color.White
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-            selectedBorderColor = MaterialTheme.colorScheme.onSurface,
+            borderColor = Hairline,
+            selectedBorderColor = HavenBlue,
             borderWidth = 1.dp,
-            selectedBorderWidth = 2.5.dp
+            selectedBorderWidth = 1.dp
         )
     )
 }

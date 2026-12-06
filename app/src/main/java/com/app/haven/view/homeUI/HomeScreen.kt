@@ -8,19 +8,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.app.haven.domain.chore.titleCase
+import com.app.haven.ui.theme.DashboardColors
 import com.app.haven.view.common.AskForNotificationsOnce
 import com.app.haven.view.common.DrawerContent
-import com.app.haven.view.common.HavenTopBar
 import com.app.haven.viewmodel.home.HomeBalanceViewModel
-import com.app.haven.viewmodel.home.HomeExpenseStatsViewModel
-import com.app.haven.viewmodel.home.HomeViewModel
 import com.app.haven.viewmodel.home.HomeChoresViewModel
+import com.app.haven.viewmodel.home.HomeExpenseStatsViewModel
 import com.app.haven.viewmodel.home.HomeGroceryViewModel
+import com.app.haven.viewmodel.home.HomeViewModel
 import com.app.haven.viewmodel.home.HouseholdMembersViewModel
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import com.app.haven.view.common.HavenNameplate
 
 @Composable
 fun HomeScreen(
@@ -33,11 +38,12 @@ fun HomeScreen(
     onOpenGrocery: () -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenVacationMode: () -> Unit = {},
-    onLogout: () -> Unit = {},
+    onLogout: () -> Unit,
     vm: HomeViewModel = viewModel()
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { vm.load() }
@@ -57,40 +63,26 @@ fun HomeScreen(
                 HomeDrawer(
                     householdId = householdId,
                     myUid = myUid,
-                    onProfile = {
-                        scope.launch { drawerState.close() };
-                        onOpenProfile()
-                    },
-                    onHousehold = {
-                        scope.launch { drawerState.close() };
-                        onOpenHouseholdDetails()
-                    },
-                    onVacationMode = {
-                        scope.launch { drawerState.close() }
-                        onOpenVacationMode()
-                    },
-                    onSettings = {
-                        scope.launch { drawerState.close() }
-                        onOpenSettings()
-                    },
-                    onLogout = {
-                        scope.launch { drawerState.close() }
-                        onLogout()
-                    }
+                    onProfile = { scope.launch { drawerState.close() }; onOpenProfile() },
+                    onHousehold = { scope.launch { drawerState.close() }; onOpenHouseholdDetails() },
+                    onVacationMode = { scope.launch { drawerState.close() }; onOpenVacationMode() },
+                    onSettings = { scope.launch { drawerState.close() }; onOpenSettings() },
+                    onLogout = { scope.launch { drawerState.close() }; onLogout() }
                 )
             }
         }
     ) {
         Column(Modifier.fillMaxSize()) {
             ui.household?.let { h ->
-                HavenTopBar(title = h.name, onMenu = { scope.launch { drawerState.open() } })
+                HavenNameplate(title = h.name, scrollState = scrollState, onMenu = { scope.launch { drawerState.open() } })
             }
             Column(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 when {
                     ui.error != null -> {
@@ -98,23 +90,41 @@ fun HomeScreen(
                         Button({ vm.load() }) { Text("Retry") }
                     }
                     else -> ui.household?.let {
-                        //notification permission pop up for the user
                         AskForNotificationsOnce()
                         if (householdId != null && myUid != null) {
+                            Greeting(householdId, myUid)
+                            ExpenseStatsSection(householdId, myUid, onOpenLedger)
                             BalanceSection(householdId, myUid, onOpenLedger)
-                            ExpenseStatsSection(householdId, myUid)
                             ChoresSection(householdId, myUid, onOpenChores)
                             GrocerySection(householdId, myUid, onOpenGrocery)
                         }
                     }
                 }
-                // log out lives on the Profile screen
             }
         }
     }
 }
 
-// The drawer needs my own name and photo; they come from the household member list.
+@Composable
+private fun Greeting(
+    householdId: String,
+    myUid: String,
+    membersVm: HouseholdMembersViewModel = viewModel(factory = HouseholdMembersViewModel.factory(householdId))
+) {
+    val members by membersVm.members.collectAsStateWithLifecycle()
+    val name = members.firstOrNull { it.uid == myUid }?.displayName.orEmpty()
+    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val hello = when {
+        hour < 12 -> "Good morning,"
+        hour < 17 -> "Good afternoon,"
+        else -> "Good evening,"
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Text(hello, fontSize = 13.sp, color = DashboardColors.Muted)
+        Text(titleCase(name), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = DashboardColors.Ink)
+    }
+}
+
 @Composable
 private fun HomeDrawer(
     householdId: String,
@@ -139,7 +149,7 @@ private fun HomeDrawer(
         onLogout = onLogout
     )
 }
-// Balance card; tap opens the Ledger tab
+
 @Composable
 private fun BalanceSection(
     householdId: String,
@@ -155,10 +165,11 @@ private fun BalanceSection(
 private fun ExpenseStatsSection(
     householdId: String,
     myUid: String,
+    onOpenLedger: () -> Unit,
     statsVm: HomeExpenseStatsViewModel = viewModel(factory = HomeExpenseStatsViewModel.factory(householdId, myUid))
 ) {
     val state by statsVm.state.collectAsStateWithLifecycle()
-    HomeExpenseStatsCard(state)
+    HomeExpenseStatsCard(state, onClick = onOpenLedger)
 }
 
 @Composable
@@ -176,9 +187,9 @@ private fun ChoresSection(
 private fun GrocerySection(
     householdId: String,
     myUid: String,
-    onOpenLedger: () -> Unit,
+    onOpenGrocery: () -> Unit,
     groceryVm: HomeGroceryViewModel = viewModel(factory = HomeGroceryViewModel.factory(householdId, myUid))
 ) {
     val state by groceryVm.unboughtItems.collectAsStateWithLifecycle()
-    HomeGroceryCard(state, onClick = onOpenLedger)
+    HomeGroceryCard(state, onClick = onOpenGrocery)
 }
