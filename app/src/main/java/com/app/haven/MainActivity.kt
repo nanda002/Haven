@@ -10,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,14 +29,12 @@ import com.app.haven.viewmodel.SessionViewModel
 
 class MainActivity : ComponentActivity() {
 
-    // set after tapping a notification, cleared once MainScaffold has navigated
     private var pendingTarget by mutableStateOf<NotificationTarget?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // checks if the app was opened by tapping a notification
         if (savedInstanceState == null) pendingTarget = targetFor(intent.getStringExtra(EXTRA_NOTIFICATION_TYPE))
         setContent {
             HavenTheme {
@@ -51,7 +48,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // app was already open when the notification was tapped
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -61,7 +57,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun HavenApp(
-    // from tapping a notification: go to the matching screen once the main app shows
     pendingTarget: NotificationTarget? = null,
     onTargetHandled: () -> Unit = {},
     vm: SessionViewModel = viewModel(factory = SessionViewModel.Factory)
@@ -72,18 +67,12 @@ fun HavenApp(
         SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        SessionState.SignedOut -> {
-            // false = welcome screen, true = login/sign-up form
-            var showAuth by rememberSaveable { mutableStateOf(false) }
-            if (showAuth) {
-                AuthScreen(
-                    onAuthenticated = vm::refresh,
-                    onBack = { showAuth = false }
-                )
-            } else {
-                WelcomeScreen(onGetStarted = { showAuth = true })
+        SessionState.SignedOut -> WelcomeScreen(
+            onGetStarted = {},
+            authContent = { onBack ->
+                AuthScreen(onAuthenticated = vm::refresh, onBack = onBack)
             }
-        }
+        )
         SessionState.NeedsHousehold -> HouseholdSetupScreen(onDone = vm::refresh, onLogout = vm::logOut)
         SessionState.InHousehold -> MainScaffold(
             onLogout = vm::logOut,

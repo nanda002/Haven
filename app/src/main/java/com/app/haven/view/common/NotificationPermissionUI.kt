@@ -60,17 +60,30 @@ private fun canShowPermissionDialog(context: android.content.Context, activity: 
         (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission))
 }
 
-// "Notifications (all)" row for Settings: shows the phone's permission, turning on asks for it
+// "Push notifications" row for Settings: shows the phone's permission; turning on asks for it
 // (or opens the phone's settings if the popup can't be shown any more)
 @Composable
-fun NotificationsAllRow(enabled: Boolean, onPermissionResult: () -> Unit) {
+fun NotificationsAllRow(
+    enabled: Boolean,
+    title: String,
+    subtitle: String,
+    onPermissionResult: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         onPermissionResult()
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Notifications (all)", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Switch(
             checked = enabled,
             onCheckedChange = { wantOn ->
@@ -83,7 +96,7 @@ fun NotificationsAllRow(enabled: Boolean, onPermissionResult: () -> Unit) {
                     else -> openNotificationSettings(context)
                 }
             },
-            modifier = Modifier.semantics { contentDescription = "Notifications" }
+            modifier = Modifier.semantics { contentDescription = title }
         )
     }
 }
