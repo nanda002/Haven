@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import com.google.firebase.auth.EmailAuthProvider
 
 import com.google.firebase.firestore.Source
 import com.google.firebase.storage.FirebaseStorage
@@ -69,5 +70,20 @@ class UserActions(
                 .update("photoUrl", url).await()
         }
         return url
+    }
+
+    suspend fun deleteAccount(password: String) {
+        val user = auth.currentUser ?: throw IllegalStateException("Not signed in")
+        val email = user.email ?: throw IllegalStateException("This account has no email")
+        val ref = db.collection("users").document(user.uid)
+
+        //user should not be part of a household
+        check(ref.get().await().getString("householdId") == null) {
+            "Leave your household before deleting your account"
+        }
+        user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+        runCatching { storage.reference.child("profile_photos/${user.uid}/avatar.jpg").delete().await() }
+        ref.delete().await()
+        user.delete().await()
     }
 }

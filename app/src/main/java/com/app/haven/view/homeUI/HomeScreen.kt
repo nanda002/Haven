@@ -33,6 +33,7 @@ fun HomeScreen(
     onOpenGrocery: () -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenVacationMode: () -> Unit = {},
+    onLogout: () -> Unit = {},
     vm: HomeViewModel = viewModel()
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -56,10 +57,26 @@ fun HomeScreen(
                 HomeDrawer(
                     householdId = householdId,
                     myUid = myUid,
-                    onProfile = { scope.launch { drawerState.close() }; onOpenProfile() },
-                    onHousehold = { scope.launch { drawerState.close() }; onOpenHouseholdDetails() },
-                    onVacationMode = { scope.launch { drawerState.close() }; onOpenVacationMode() },
-                    onSettings = { scope.launch { drawerState.close() }; onOpenSettings() }
+                    onProfile = {
+                        scope.launch { drawerState.close() };
+                        onOpenProfile()
+                    },
+                    onHousehold = {
+                        scope.launch { drawerState.close() };
+                        onOpenHouseholdDetails()
+                    },
+                    onVacationMode = {
+                        scope.launch { drawerState.close() }
+                        onOpenVacationMode()
+                    },
+                    onSettings = {
+                        scope.launch { drawerState.close() }
+                        onOpenSettings()
+                    },
+                    onLogout = {
+                        scope.launch { drawerState.close() }
+                        onLogout()
+                    }
                 )
             }
         }
@@ -106,6 +123,7 @@ private fun HomeDrawer(
     onHousehold: () -> Unit,
     onVacationMode: () -> Unit,
     onSettings: () -> Unit,
+    onLogout: () -> Unit,
     membersVm: HouseholdMembersViewModel = viewModel(factory = HouseholdMembersViewModel.factory(householdId))
 ) {
     val members by membersVm.members.collectAsStateWithLifecycle()
@@ -117,7 +135,8 @@ private fun HomeDrawer(
         onProfile = onProfile,
         onHousehold = onHousehold,
         onVacationMode = onVacationMode,
-        onSettings = onSettings
+        onSettings = onSettings,
+        onLogout = onLogout
     )
 }
 // Balance card; tap opens the Ledger tab

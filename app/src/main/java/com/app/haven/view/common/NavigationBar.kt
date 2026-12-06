@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import com.app.haven.domain.chore.titleCase
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.automirrored.outlined.Logout
 
 private val Navy = Color(0xFF1F3A5F)
 private val SelectedBg = Color(0xFFD3E4FA)
@@ -30,7 +31,8 @@ fun DrawerContent(
     onProfile: () -> Unit,
     onHousehold: () -> Unit,
     onVacationMode: () -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onLogout: () -> Unit
 ) {
     ModalDrawerSheet(
         drawerContainerColor = Color.White,   // set in the theme file
@@ -61,6 +63,26 @@ fun DrawerContent(
         DrawerRow("Vacation mode", Icons.Outlined.DateRange, selected == "vacation", onVacationMode)
         Spacer(Modifier.height(8.dp))
         DrawerRow("Settings", Icons.Outlined.Settings, selected == "settings", onSettings)
+        Spacer(Modifier.weight(1f))
+        HorizontalDivider(
+            Modifier.padding(horizontal = 24.dp),
+            color = Navy.copy(alpha = 0.12f)
+        )
+        Spacer(Modifier.height(8.dp))
+
+        TextButton(
+            onLogout,
+            Modifier.align(Alignment.CenterHorizontally).height(56.dp)
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.Logout,
+                contentDescription = null,
+                tint = Navy.copy(alpha = 0.7f)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text("Log out", fontSize = 17.sp, color = Navy.copy(alpha = 0.85f))
+        }
+        Spacer(Modifier.navigationBarsPadding().height(16.dp))
     }
 }
 

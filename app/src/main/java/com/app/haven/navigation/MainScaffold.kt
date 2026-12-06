@@ -43,6 +43,7 @@ import com.app.haven.view.homeUI.HouseholdDetailsScreen
 import com.app.haven.viewmodel.expense.ExpensePrefill
 import com.app.haven.view.choreUI.ChoreHistoryScreen
 import com.app.haven.notifications.NotificationTarget
+import com.app.haven.view.expenseUI.RecurringExpenseScreen
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -138,7 +139,8 @@ fun MainScaffold(
                         onOpenChores = { goToTab("chores_tab") },
                         onOpenGrocery = { goToTab("grocery_tab") },
                         onOpenSettings = { nav.navigate("settings") },
-                        onOpenVacationMode = { nav.navigate("vacation_mode") }
+                        onOpenVacationMode = { nav.navigate("vacation_mode") },
+                        onLogout = onLogout
                     )
                 }
                 navigation(startDestination = "ledger", route = "ledger_tab") {
@@ -148,7 +150,8 @@ fun MainScaffold(
                                 householdId, myUid,
                                 onAddExpense = { nav.navigate("ledger/add") },
                                 onEditExpense = { id -> nav.navigate("ledger/edit/$id") },
-                                onOpenBalances = { nav.navigate("ledger/balances") }
+                                onOpenBalances = { nav.navigate("ledger/balances") },
+                                onOpenRecurring = { nav.navigate("ledger/recurring") }
                             )
                         }
                     }
@@ -156,6 +159,15 @@ fun MainScaffold(
                     composable("ledger/balances") {
                         WithHousehold(userResult) { householdId, myUid ->
                             SettleExpenseScreen(householdId, myUid, onClose = { nav.popBackStack() })
+                        }
+                    }
+                    // recurring expense
+                    composable("ledger/recurring") {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            RecurringExpenseScreen(
+                                householdId, myUid,
+                                onBack = { nav.popBackStack() }
+                            )
                         }
                     }
                     // new expense; "ledger/add" alone is a blank form (or the saved draft),
@@ -186,9 +198,12 @@ fun MainScaffold(
                     }
                 }
                 // opened from "Profile" in the Home menu
-                composable("profile") { ProfileScreen(onClose = { nav.popBackStack() }, onLogout = onLogout) }
+                composable("profile") {
+                    ProfileScreen(onClose = { nav.popBackStack() })
+                }
                 // opened from "Settings" in the Home menu: notification switches and camera permission
-                composable("settings") { SettingsScreen(onClose = { nav.popBackStack() }) }
+                composable("settings") {
+                    SettingsScreen(onClose = { nav.popBackStack() }) }
                 // opened from "Vacation mode" in the Home menu: on/off switch
                 composable("vacation_mode") {
                     VacationModeScreen(

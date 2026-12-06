@@ -1,7 +1,9 @@
 package com.app.haven.domain.expense
 
+import com.app.haven.domain.chore.epochDayOfMillis
 import java.util.Calendar
 import java.util.TimeZone
+import kotlin.compareTo
 
 //getting the user's monthly shares - total + per category
 fun currMonthShareStats(
@@ -12,9 +14,10 @@ fun currMonthShareStats(
 ) : Map<ExpenseCategory, Long> {
 
     //get expenses for the current month
-    val monthExpenses = expenses.filter{ expense->
-        val created = expense.createdAtMillis
-        created != null && isSameMonth(created, now, timeZone)
+    val monthExpenses = expenses.filter { expense ->
+        val day = expense.dateEpochDay.takeIf { it > 0L }
+            ?: expense.createdAtMillis?.let { epochDayOfMillis(it) }
+        day != null && isSameMonthDay(day, now, timeZone)
     }
 
     //for each expense, filter by the user uid, and get the share amount for that user per category
@@ -26,13 +29,10 @@ fun currMonthShareStats(
     }
 }
 
-fun isSameMonth(millis: Long, now: Long, timeZone: TimeZone = TimeZone.getDefault()): Boolean {
-    //expense timestamp
-    val a = Calendar.getInstance(timeZone).apply { timeInMillis = millis }
-    //current timestamp
+fun isSameMonthDay(epochDay: Long, now: Long, timeZone: TimeZone = TimeZone.getDefault()): Boolean {
+    val a = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = epochDay * 86_400_000L }
     val b = Calendar.getInstance(timeZone).apply { timeInMillis = now }
     return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.MONTH) == b.get(Calendar.MONTH)
 }
-
 
 

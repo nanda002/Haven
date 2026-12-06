@@ -38,7 +38,8 @@ fun LimitedTextField(
             error != null -> {
                 { Text(error, color = MaterialTheme.colorScheme.error) }
             }
-            showCounter -> {
+            //only show when user starts typing
+            showCounter && value.isNotEmpty() -> {
                 { Text("${value.length} / $maxLength") }
             }
             else -> null

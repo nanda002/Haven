@@ -2,9 +2,10 @@ package com.app.haven.viewmodel.household
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.app.haven.actions.HouseholdActions
+import com.app.haven.actions.household.HouseholdActions
 import com.app.haven.actions.UserActions
 import com.app.haven.actions.friendlyMessage
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,9 +41,19 @@ class HouseholdViewModel(
         run(onDone) { households.createHousehold(name.trim()) }
     }
 
-    fun join(code: String, onDone: () -> Unit) {
+    fun join(code: String, onJoined: (householdId: String, myUid: String) -> Unit) {
         if (code.isBlank()) { _ui.value = HouseholdSetupUiState(error = "Enter an invite code"); return }
-        run(onDone) { households.joinHousehold(code) }
+        viewModelScope.launch {
+            _ui.value = HouseholdSetupUiState(loading = true)
+            try {
+                val householdId = households.joinHousehold(code)
+                val uid = FirebaseAuth.getInstance().currentUser?.uid ?: error("Not signed in")
+                _ui.value = HouseholdSetupUiState()
+                onJoined(householdId, uid)
+            } catch (e: Exception) {
+                _ui.value = HouseholdSetupUiState(error = e.friendlyMessage())
+            }
+        }
     }
 
     private fun run(onDone: () -> Unit, block: suspend () -> Unit) {

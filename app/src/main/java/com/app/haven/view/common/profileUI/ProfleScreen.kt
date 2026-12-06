@@ -32,7 +32,6 @@ import java.util.Locale
 @Composable
 fun ProfileScreen(
     onClose: () -> Unit,
-    onLogout: () -> Unit,
     vm: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
     val state by vm.ioState.collectAsStateWithLifecycle()
@@ -58,7 +57,7 @@ fun ProfileScreen(
                     Button(vm::load) { Text("Retry") }
                 }
                 is ProfileUiState.Success -> ProfileContent(
-                    s.profile, onLogout, uploading, uploadError,
+                    s.profile, uploading, uploadError,
                     onChangePhoto = {
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
@@ -71,7 +70,6 @@ fun ProfileScreen(
 @Composable
 private fun ProfileContent(
     p: ProfileInfo,
-    onLogout: () -> Unit,
     uploading: Boolean,
     uploadError: String?,
     onChangePhoto: () -> Unit
@@ -83,7 +81,8 @@ private fun ProfileContent(
         //profile picture (or initials if there isn't one) + username
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(88.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                Modifier.size(88.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 if (p.photoUrl != null) {
@@ -108,10 +107,18 @@ private fun ProfileContent(
                 Text(if (uploading) "Uploading…" else "Change photo")
             }
             uploadError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Spacer(Modifier.height(4.dp))
-            Text(p.username, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                p.username,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
         }
 
         //everything about the user in one card
@@ -122,8 +129,6 @@ private fun ProfileContent(
             InfoRow("Household", p.householdName ?: "Couldn't load")
             if (p.householdName != null) InfoRow("Members", "${p.memberCount}")
         }
-
-        OutlinedButton(onLogout, Modifier.fillMaxWidth()) { Text("Log out") }
     }
 }
 

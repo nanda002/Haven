@@ -73,7 +73,19 @@ fun HavenApp(
                 AuthScreen(onAuthenticated = vm::refresh, onBack = onBack)
             }
         )
-        SessionState.NeedsHousehold -> HouseholdSetupScreen(onDone = vm::refresh, onLogout = vm::logOut)
+        SessionState.NeedsHousehold -> {
+            val deleting by vm.deleting.collectAsStateWithLifecycle()
+            val deleteError by vm.deleteError.collectAsStateWithLifecycle()
+
+            HouseholdSetupScreen(
+                onDone = vm::refresh,
+                onLogout = vm::logOut,
+                onDeleteAccount = vm::deleteAccount,
+                deleting = deleting,
+                deleteError = deleteError,
+                onDeleteDialogClosed = vm::clearDeleteError
+            )
+        }
         SessionState.InHousehold -> MainScaffold(
             onLogout = vm::logOut,
             onLeftHousehold = vm::onLeftHousehold,
