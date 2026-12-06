@@ -7,10 +7,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.app.haven.appContainer
 import com.app.haven.actions.expense.ExpenseActions
 import com.app.haven.actions.expense.ExpenseDraftActions
-import com.app.haven.actions.GroceryItemActions
+import com.app.haven.actions.expense.RecurringExpenseActions
+import com.app.haven.actions.grocery.GroceryItemActions
+import com.app.haven.domain.chore.epochDayOfMillis
+import com.app.haven.domain.chore.todayEpochDay
+import com.app.haven.domain.expense.DomainRecurringExpense
 import com.app.haven.domain.expense.Expense
 import com.app.haven.domain.expense.ExpenseCategory
 import com.app.haven.domain.expense.ExpenseDraft
+import com.app.haven.domain.expense.ExpenseRepeat
 import com.app.haven.domain.expense.involvesFormerMember
 import com.app.haven.domain.expense.parseDollarsToCents
 import com.app.haven.domain.expense.remainingCents
@@ -53,7 +58,10 @@ data class AddExpenseUiState(
     val isEditing: Boolean = false,          // true when changing an existing expense
     val loadingExpense: Boolean = false,     // edit mode: waiting for the expense to load
     val restoredDraft: Boolean = false,      // add mode: the form was filled from a saved draft
-    val lockedMessage: String? = null        // edit mode: someone in the expense left, so it can't be saved
+    val lockedMessage: String? = null,        // edit mode: someone in the expense left, so it can't be saved
+    val dateEpochDay: Long = todayEpochDay(),
+    val repeat: ExpenseRepeat = ExpenseRepeat.ONCE,
+    val endEpochDay: Long = 0L
 )
 
 //values to start a new expense with, e.g. from the grocery list's "Add to expense"
@@ -77,7 +85,8 @@ class AddExpenseViewModel(
     //add mode only: start the form with these values instead of the saved draft
     prefill: ExpensePrefill? = null,
     //used to take prefill.groceryItemIds off the grocery list after saving
-    private val groceries: GroceryItemActions? = null
+    private val groceries: GroceryItemActions? = null,
+    private val recurring: RecurringExpenseActions? = null
 ) : ViewModel() {
 
     private val groceryItemIds = if (editingExpenseId == null) prefill?.groceryItemIds.orEmpty() else emptyList()
@@ -155,8 +164,9 @@ class AddExpenseViewModel(
                             splitMode = if (d.evenSplit) SplitMode.EVEN else SplitMode.CUSTOM,
                             includedUids = d.includedUids,
                             customAmountTexts = d.customAmountTexts,
-                            restoredDraft = true
-                        )
+                            restoredDraft = true,
+                            dateEpochDay = d.dateEpochDay,
+                            )
                     )
                 }
             }
@@ -194,7 +204,12 @@ class AddExpenseViewModel(
                         splitMode = if (isEven) SplitMode.EVEN else SplitMode.CUSTOM,
                         includedUids = expense.shares.keys,
                         customAmountTexts = if (isEven) emptyMap() else expense.shares.mapValues { centsToText(it.value) },
-                        loadingExpense = false
+                        loadingExpense = false,
+                        dateEpochDay = when {
+                            expense.dateEpochDay > 0L -> expense.dateEpochDay
+                            expense.createdAtMillis != null -> epochDayOfMillis(expense.createdAtMillis)
+                            else -> todayEpochDay()
+                        }
                     )
                 )
             }
@@ -223,6 +238,15 @@ class AddExpenseViewModel(
     fun onCategorySelected(category: ExpenseCategory) =
         _uiState.update { it.copy(category = category) }
 
+    fun onDateChanged(day: Long) = _uiState.update { it.copy(dateEpochDay = day) }
+
+    fun onRepeatChanged(repeat: ExpenseRepeat) = _uiState.update {
+        it.copy(repeat = repeat, endEpochDay = if(repeat == ExpenseRepeat.ONCE) 0L else it.endEpochDay)
+    }
+
+    fun onEndDateChanged(day: Long) = _uiState.update {
+        it.copy(endEpochDay = day)
+    }
     fun onPaidByChanged(uid: String) =
         _uiState.update { it.copy(paidByUid = uid) }
 
@@ -291,14 +315,34 @@ class AddExpenseViewModel(
             category = s.category,
             paidByUid = s.paidByUid,
             paidByName = payerName,
-            shares = shares
+            shares = shares,
+            dateEpochDay = s.dateEpochDay
         )
 
         //save the results to the database
         viewModelScope.launch {
             _uiState.update { it.copy(saveStatus = SaveStatus.SAVING, saveError = null) }
-            val result = if (editingExpenseId != null) repository.updateExpense(householdId, expense)
-                else repository.addExpense(householdId, expense)
+            val result = when {
+                editingExpenseId != null ->
+                    repository.updateExpense(householdId, expense)
+
+                s.repeat != ExpenseRepeat.ONCE && recurring != null ->
+                    recurring.addRecurring(
+                        householdId,
+                        DomainRecurringExpense(
+                            description = description,
+                            amountCents = amount,
+                            category = s.category,
+                            paidByUid = s.paidByUid,
+                            shares = shares,
+                            startEpochDay = s.dateEpochDay,
+                            repeat = s.repeat,
+                            endEpochDay = s.endEpochDay
+                        )
+                    ).map {}
+
+                else -> repository.addExpense(householdId, expense)
+            }
             result
                 .onSuccess {
                     //the expense is saved now, so its draft isn't needed anymore
@@ -346,7 +390,8 @@ class AddExpenseViewModel(
         paidByUid = paidByUid,
         evenSplit = splitMode == SplitMode.EVEN,
         includedUids = includedUids,
-        customAmountTexts = customAmountTexts
+        customAmountTexts = customAmountTexts,
+        dateEpochDay = dateEpochDay
     )
 
     //nothing typed yet, so there's nothing worth keeping
@@ -386,7 +431,8 @@ class AddExpenseViewModel(
                     editingExpenseId = expenseId,
                     drafts = container.expenseDraftRepository,
                     prefill = prefill,
-                    groceries = container.groceryItemRepository
+                    groceries = container.groceryItemRepository,
+                    recurring = container.recurringExpenseActions
                 )
             }
         }
