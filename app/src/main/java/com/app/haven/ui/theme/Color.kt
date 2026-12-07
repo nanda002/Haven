@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 
 // Haven light blue theme
 val HavenBlue = Color(0xFF101F46)
-val HavenBlueContainer = Color(0xFFDCE7F0)
-val HavenBackground = Color(0xFFF7F8FA)
+val HavenBlueContainer = Color(0xFFDCEBFC)
+val HavenBackground = Color(0xFFF4F8FE)
 
 // Welcome screen colors. Use as HavenColors.InkNavy, HavenColors.TileGradient, and so on.
 object HavenColors {

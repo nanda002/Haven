@@ -1,8 +1,20 @@
 package com.app.haven.view.vacationUI
 
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 // Vacation mode screen: shows whether it is on, switching on opens the setup screen, switching off ends it
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.OffWhite
+import com.app.haven.ui.theme.ApricotSoft
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,8 +37,35 @@ fun VacationModeScreen(
     val vacation by vm.vacation.collectAsStateWithLifecycle()
     val error by vm.vacationError.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PageHeader("Vacation mode", onBack = onClose)
+    Column(Modifier.fillMaxSize().background(FrostedGlassBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PageHeader("VACATION MODE", onBack = onClose)
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = ApricotSoft
+        ) {
+            Column(
+                Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("☀", fontSize = 42.sp, color = Color(0xFF79553E))
+                Text(
+                    if (vacation.on) "Enjoy your break!"
+                    else "Taking a little break?",
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 24.sp,
+                    color = HavenBlue,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    "Enjoy your time away while keeping your household organized.",
+                    color = Color(0xFF593C2B),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
         VacationModeSection(vacation, error, onStart = onOpenVacationSetup, onEnd = vm::endVacation)
     }
 }
@@ -39,15 +78,29 @@ private fun VacationModeSection(
     onStart: () -> Unit,
     onEnd: () -> Unit
 ) {
-    ProfileSection("Vacation Mode") {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White
+    ) {
+        Column(
+            Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                "VACATION STATUS",
+                color = HavenBlue,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (vacation.on) "On" else "Off", style = MaterialTheme.typography.titleMedium)
+                Text(if (vacation.on) "Currently on" else "Currently off", style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (vacation.on)
                         "Since ${formatEpochDay(vacation.sinceEpochDay)}. You won't be given new chores automatically and your contribution is paused."
                     else
-                        "Turn it on when you are away. You will hand over or finish your open chores first.",
+                        "Finish or hand over your open chores before starting your vacation.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -57,4 +110,5 @@ private fun VacationModeSection(
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
 }

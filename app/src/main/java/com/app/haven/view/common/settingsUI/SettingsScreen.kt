@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.app.haven.ui.theme.HavenAppearance
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -52,15 +53,49 @@ fun SettingsScreen(onClose: () -> Unit, vm: NotificationPrefsViewModel = viewMod
         PageHeader("Settings", onBack = onClose)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(30.dp)
         ) {
+            SettingsGroup("Appearance") {
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        "App theme",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        "Choose your preferred appearance",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Light", "Dark", "System").forEach { mode ->
+                            FilterChip(
+                                selected = HavenAppearance.mode == mode,
+                                onClick = {
+                                    HavenAppearance.select(context, mode)
+                                },
+                                label = { Text(mode) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
             SettingsGroup("Notifications") {
                 NotificationsAllRow(
                     enabled = allowed,
                     title = "Push notifications",
                     subtitle = "Allow Haven to send alerts to this device",
                     onPermissionResult = { allowed = notificationsEnabled(context) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
                 )
                 if (!allowed) {
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = dividerColor())
@@ -76,7 +111,7 @@ fun SettingsScreen(onClose: () -> Unit, vm: NotificationPrefsViewModel = viewMod
             SettingsGroup("Expenses") { PrefRows(expenseItems, prefs, allowed, vm) }
             SettingsGroup("Household") { PrefRows(householdItems, prefs, allowed, vm) }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionLabel("Permissions")
                 CameraCard()
             }
@@ -87,7 +122,7 @@ fun SettingsScreen(onClose: () -> Unit, vm: NotificationPrefsViewModel = viewMod
 // a small grey label above a white rounded card
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionLabel(title)
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -116,7 +151,7 @@ private fun PrefRows(items: List<PrefItem>, prefs: Map<String, Boolean>, allowed
     items.forEachIndexed { index, item ->
         if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = dividerColor())
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {

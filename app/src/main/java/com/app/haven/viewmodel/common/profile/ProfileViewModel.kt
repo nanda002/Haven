@@ -136,6 +136,31 @@ class ProfileViewModel(
         }
     }
 
+    private val _savingProfile = MutableStateFlow(false)
+    val savingProfile = _savingProfile.asStateFlow()
+
+    private val _profileError = MutableStateFlow<String?>(null)
+    val profileError = _profileError.asStateFlow()
+
+    fun saveUsername(name: String, onSaved: () -> Unit) {
+        if (_savingProfile.value) return
+
+        viewModelScope.launch {
+            _savingProfile.value = true
+            _profileError.value = null
+
+            try {
+                users.updateUsername(name)
+                load()
+                onSaved()
+            } catch (e: Exception) {
+                _profileError.value = e.friendlyMessage()
+            } finally {
+                _savingProfile.value = false
+            }
+        }
+    }
+
     companion object {
         val Factory = viewModelFactory {
             initializer {

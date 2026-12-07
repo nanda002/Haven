@@ -1,5 +1,7 @@
 package com.app.haven.view.choreUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
 import android.os.Process.myUid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -147,36 +149,29 @@ fun ChoresScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(ApricotSoft)
+                    .background(AdaptiveColors.chores)
                     .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "CHORES",
-                        style = HavenPageTitleStyle,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                Text(
+                    text = "CHORES",
+                    style = HavenPageTitleStyle,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
 
-                    OutlinedButton(
-                        onClick = onOpenHistory,
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = PlaqueCream,
-                            contentColor = HavenBlue
-                        )
-                    ) {
-                        Text(
-                            "History",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
+                Button(
+                    onClick = onOpenHistory,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OffWhite,
+                        contentColor = AdaptiveColors.ink
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp
+                    )
+                ) {
+                    Text("History")
                 }
 
                 Row(
@@ -295,13 +290,17 @@ private fun ChoreList(
                             section.title,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (section == ChoreSection.OVERDUE) amberTextColor() else HavenBlue,
+                            color = if (section == ChoreSection.OVERDUE ||
+                                section == ChoreSection.COMPLETED)
+                                Color(0xFF3D2920) else HavenBlue,
                             modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
                         )
                         // one white rounded container per section, rows separated by thin dividers
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            color = if (section == ChoreSection.COMPLETED)
+                                ApricotSoft
+                            else MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
@@ -351,7 +350,8 @@ private fun ChoreItem(
     var expanded by rememberSaveable(chore.id) { mutableStateOf(false) }
     val category = ChoreCategory.fromKey(chore.category)
     val status = chore.status(today)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val muted = if (chore.done) Color(0xFF594236)
+        else MaterialTheme.colorScheme.onSurfaceVariant
 
     // only dates that need to be read: how late it is, or which day it falls on
     // Displays the due-date label only when it provides useful information
@@ -373,32 +373,36 @@ private fun ChoreItem(
             Modifier
                 .fillMaxWidth()
                 .clickable { expanded = !expanded }
-                .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 14.dp, end = 18.dp, top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CompletionCircle(done = chore.done, enabled = allowed, onClick = onToggle)
-            Spacer(Modifier.width(4.dp))
-            Column(Modifier.weight(1f)) {
+            Spacer(Modifier.width(10.dp))
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 Text(
                     chore.title,
                     style = MaterialTheme.typography.titleMedium,
+                    color = if (chore.done) Color(0xFF3D2920) else HavenBlue,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     secondary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (orphaned) amberTextColor() else muted
+                    color = if (orphaned) Color(0xFF593C2B) else muted
                 )
             }
             if (trailing != null) {
                 Text(
                     trailing,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (status == ChoreStatus.OVERDUE) amberTextColor() else muted,
+                    color = if (status == ChoreStatus.OVERDUE) Color(0xFF593C2B) else muted,
                     modifier = if (status == ChoreStatus.OVERDUE) {
                         Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(ApricotSoft)
+                            .background(AdaptiveColors.chores)
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     } else Modifier
                 )
@@ -436,7 +440,7 @@ private fun CompletionCircle(done: Boolean, enabled: Boolean, onClick: () -> Uni
                 .size(26.dp)
                 .clip(CircleShape)
                 .then(
-                    if (done) Modifier.background(scheme.primary)
+                    if (done) Modifier.background(Color(0xFF593C2B))
                     else Modifier.border(
                         2.dp,
                         if (enabled) scheme.outline else scheme.outlineVariant.copy(alpha = 0.5f),
@@ -449,7 +453,7 @@ private fun CompletionCircle(done: Boolean, enabled: Boolean, onClick: () -> Uni
                 Icon(
                     Icons.Default.Check,
                     contentDescription = "Completed",
-                    tint = scheme.onPrimary,
+                    tint = Color.White,
                     modifier = Modifier.size(16.dp)
                 )
             }

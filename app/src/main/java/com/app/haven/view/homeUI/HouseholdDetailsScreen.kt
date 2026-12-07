@@ -41,6 +41,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.HavenColors
+import com.app.haven.ui.theme.PowderBlue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -114,29 +117,34 @@ private fun HouseholdCard(
     var confirming by remember { mutableStateOf(false) }
 
     // fixed light colors so the card looks the same in light and dark mode
-    val labelColor = Color(0xFF6B7280)
-    val textColor = Color(0xFF1F2937)
+    val labelColor = Color.White.copy(alpha = 0.8f)
+    val textColor = Color.White
 
     Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFFF1F7FF), Color(0xFFD9E8FB))))
+            .background(Brush.verticalGradient(
+                0f to Color(0xFFF4F7FC),
+                0.35f to Color(0xFFE2EAF6),
+                0.65f to Color(0xFF839BC1),
+                1f to HavenBlue
+            ))
             .padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("HOUSEHOLD NAME", fontSize = 12.sp, letterSpacing = 1.sp, color = labelColor)
+        Text("HOUSEHOLD NAME", fontSize = 12.sp, letterSpacing = 1.sp, color = HavenBlue)
         Spacer(Modifier.height(4.dp))
         Text(
             name,
             fontSize = 24.sp,
             fontWeight = FontWeight.SemiBold,
-            color = textColor,
+            color = HavenBlue,
             textAlign = TextAlign.Center
         )
 
         Spacer(Modifier.height(24.dp))
-        Text("QR CODE", fontSize = 12.sp, letterSpacing = 1.sp, color = labelColor)
+        Text("QR CODE", fontSize = 12.sp, letterSpacing = 1.sp, color = HavenBlue)
         Spacer(Modifier.height(10.dp))
         // Redraws by itself whenever the code changes, so regenerating updates it too
         Box(
@@ -161,12 +169,19 @@ private fun HouseholdCard(
             color = textColor
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { copyToClipboard(context, code) }) {
+            TextButton(
+                onClick = { copyToClipboard(context, code) },
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+            ) {
                 Icon(Icons.Default.ContentCopy, contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Copy")
             }
-            TextButton(onClick = { confirming = true }, enabled = !regenerating) {
+            TextButton(
+                onClick = { confirming = true },
+                enabled = !regenerating,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+            ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (regenerating) "Generating..." else "New code")
@@ -220,34 +235,125 @@ private fun MembersSection(
     val past by vm.pastMembers.collectAsStateWithLifecycle()
     val settled by vm.balances.collectAsStateWithLifecycle()
     var showPast by rememberSaveable { mutableStateOf(false) }
+    var expandedUid by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var managingMembers by rememberSaveable { mutableStateOf(false) }
     var pendingRemoveUid by rememberSaveable { mutableStateOf<String?>(null) }
     val faded = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Members (${members.size})", style = MaterialTheme.typography.titleMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "MEMBERS (${members.size})",
+                style = MaterialTheme.typography.titleMedium,
+                color = HavenBlue,
+                modifier = Modifier.weight(1f)
+            )
+
+            Button(
+                onClick = { managingMembers = !managingMembers },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (managingMembers) HavenBlue else PowderBlue,
+                    contentColor = if (managingMembers) Color.White else HavenBlue
+                )
+            ) {
+                Text(if (managingMembers) "Done" else "Manage members")
+            }
+        }
         members.forEach { m ->
             val suffix = if (m.uid == myUid) " (you)" else ""
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 4.dp)
+            val expanded = expandedUid == m.uid
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color.White,
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Avatar(m.displayName, m.photoUrl)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    m.displayName.ifBlank {"Unanamed"} + suffix,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f)
-                )
-                if (m.uid != myUid) {
-                    IconButton(
-                        onClick = { pendingRemoveUid = m.uid },
-                        enabled = m.uid in settled && !removing
+                Column(Modifier.padding(12.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                            .clickable {
+                                expandedUid = if (expanded) null else m.uid
+                            }
+                            .padding(vertical = 6.dp)
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Logout, contentDescription = "Remove ${m.displayName.ifBlank { "member" }}")
+                        Avatar(m.displayName, m.photoUrl)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            m.displayName.ifBlank { "Unnamed" } + suffix,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        if (managingMembers && m.uid != myUid) {
+                            IconButton(
+                                onClick = { pendingRemoveUid = m.uid },
+                                enabled = m.uid in settled && !removing
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = "Remove member"
+                                )
+                            }
+                        } else {
+                            Icon(
+                                if (expanded) Icons.Default.KeyboardArrowUp
+                                else Icons.Default.KeyboardArrowDown,
+                                contentDescription = if (expanded)
+                                    "Hide details" else "Show details",
+                                tint = HavenBlue
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(expanded) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFF1F5FA))
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "JOINED HOUSEHOLD",
+                                fontSize = 11.sp,
+                                color = HavenBlue,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                m.joinedAt?.let {
+                                    java.text.SimpleDateFormat(
+                                        "MMM d, yyyy",
+                                        java.util.Locale.getDefault()
+                                    ).format(it)
+                                } ?: "Unavailable"
+                            )
+                            HorizontalDivider()
+                            Text(
+                                "STATUS",
+                                fontSize = 11.sp,
+                                color = HavenBlue,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                if (m.vacation) "On vacation"
+                                else "Active member",
+                                color = if (m.vacation)
+                                    Color(0xFF79553E)
+                                else Color(0xFF49624E)
+                            )
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(6.dp))
         }
 
         val pending = members.firstOrNull { it.uid == pendingRemoveUid }

@@ -1,9 +1,12 @@
 package com.app.haven.view.expenseUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,7 +32,6 @@ import com.app.haven.ui.theme.HavenBlue
 import com.app.haven.ui.theme.PowderBlue
 import com.app.haven.ui.theme.DashboardColors
 import com.app.haven.ui.theme.Hairline
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -123,7 +125,7 @@ fun LedgerScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(PowderBlue)
+                                .background(AdaptiveColors.ledger)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
@@ -145,7 +147,7 @@ fun LedgerScreen(
                             ) {
                                 Text(
                                     "View balances and settle up ›",
-                                    color = HavenBlue
+                                    color = AdaptiveColors.ink
                                 )
                             }
 
@@ -154,16 +156,16 @@ fun LedgerScreen(
 
                                 Card(
                                     onClick = onOpenRecurring,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     colors = CardDefaults.cardColors(
-                                        containerColor = Color.Transparent,
-                                        contentColor = HavenBlue
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                        contentColor = AdaptiveColors.ink
                                     )
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 8.dp),
+                                            .padding(horizontal = 18.dp, vertical = 18.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
@@ -210,18 +212,24 @@ fun LedgerScreen(
                         ) {
                             Text("Total: ${s.categoryTotalCents.money()}", style = MaterialTheme.typography.bodySmall)
                             Spacer(Modifier.weight(1f))
-                            // tapping the label also toggles it (bigger touch target)
-                            Row(
-                                Modifier.toggleable(value = s.onlyMine, role = Role.Checkbox) { vm.onOnlyMineChanged(it) },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = s.onlyMine,
-                                    onCheckedChange = null,
-                                    colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.onSurface, uncheckedColor = MaterialTheme.colorScheme.onSurface)
+                            FilterChip(
+                                selected = s.onlyMine,
+                                onClick = { vm.onOnlyMineChanged(!s.onlyMine) },
+                                label = { Text("My expenses") },
+                                shape = RoundedCornerShape(50),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = AdaptiveColors.card,
+                                    selectedContainerColor = PowderBlue,
+                                    labelColor = HavenBlue,
+                                    selectedLabelColor = HavenBlue
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = s.onlyMine,
+                                    borderColor = Hairline,
+                                    selectedBorderColor = PowderBlue
                                 )
-                                Text("My expenses", style = MaterialTheme.typography.bodySmall)
-                            }
+                            )
                         }
                     }
                     val months = s.rows.groupBy { (it.expense.displayDay() ?: todayEpochDay()).monthKey() }
@@ -233,7 +241,7 @@ fun LedgerScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(OffWhite)
+                                    .background(FrostedGlassBackground)
                                     .padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
@@ -325,7 +333,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
         label = { Text(label) },
         shape = RoundedCornerShape(50),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.White,
+            containerColor = AdaptiveColors.card,
             selectedContainerColor = HavenBlue,
             labelColor = HavenBlue,
             selectedLabelColor = Color.White

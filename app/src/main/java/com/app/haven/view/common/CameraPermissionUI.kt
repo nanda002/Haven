@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -61,22 +62,26 @@ fun CameraCard() {
                     )
         }
 
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Camera", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             Column(Modifier.weight(1f)) {
-                Text(if (enabled) "On" else "Off", style = MaterialTheme.typography.titleMedium)
+                Text("Camera", style = MaterialTheme.typography.bodyLarge)
                 Text(
                     when {
-                        enabled -> "You can scan barcodes to add items to the grocery list"
+                        enabled -> "Allow barcode scanning for groceries"
                         blocked -> "Camera access is blocked. Turn it on in settings to scan barcodes"
-                        else -> "Turn it on to scan barcodes and add items to the grocery list."
+                        else -> "Allow barcode scanning for groceries"
                     },
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             //adding a switch instead of a button, similar to notifications

@@ -7,19 +7,43 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 // Dark mode is switched off by default. This is a simple blue-toned fallback in case it is ever turned on.
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF9CC9F0),
-    onPrimary = HavenBlue,
-    secondary = Color(0xFFB4C7DB),
-    tertiary = Color(0xFF8FB8D9),
-    background = Color(0xFF111A24),
-    surface = Color(0xFF111A24),
-    onBackground = Color(0xFFE6EDF4),
-    onSurface = Color(0xFFE6EDF4)
+    primary = Color(0xFFB9D3F4),
+    onPrimary = Color(0xFF101F46),
+    primaryContainer = Color(0xFF243D60),
+    onPrimaryContainer = Color(0xFFDCE7F5),
+
+    secondary = Color(0xFFBACCE4),
+    onSecondary = Color(0xFF152747),
+    secondaryContainer = Color(0xFF30445F),
+    onSecondaryContainer = Color(0xFFE6EDF8),
+
+    background = Color(0xFF101827),
+    onBackground = Color(0xFFF1F4FA),
+
+    surface = Color(0xFF152237),
+    onSurface = Color(0xFFF1F4FA),
+    surfaceVariant = Color(0xFF26384F),
+    onSurfaceVariant = Color(0xFFBAC7D9),
+
+    surfaceContainerLowest = Color(0xFF1B2C45),
+    surfaceContainerLow = Color(0xFF1E304A),
+    surfaceContainer = Color(0xFF22354F),
+    surfaceContainerHigh = Color(0xFF293D58),
+    surfaceContainerHighest = Color(0xFF304761),
+
+    outline = Color(0xFF7790B4),
+    outlineVariant = Color(0xFF405673),
+
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF502B30),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -74,9 +98,11 @@ fun HavenTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalHavenDark provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

@@ -20,7 +20,7 @@ private const val MAX_ITEMS = 5
 fun HomeGroceryCard(items: List<GroceryItem>, onClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Grocery list", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            DashboardSectionTitle("GROCERIES", Modifier.weight(1f))
             if (items.isNotEmpty()) {
                 Text("${items.size} to buy", fontSize = 12.sp, color = DashboardColors.Muted)
             }

@@ -1,5 +1,7 @@
 package com.app.haven.view.choreUI
 
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +43,7 @@ fun ChoreHistoryScreen(
     val state by vm.state.collectAsStateWithLifecycle()
 
     Column(
-        Modifier.fillMaxSize().background(OffWhite)
+        Modifier.fillMaxSize().background(FrostedGlassBackground)
     ) {
         Column(
             modifier = Modifier

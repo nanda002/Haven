@@ -1,6 +1,7 @@
 package com.app.haven.view.common
 
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -26,12 +27,15 @@ fun LimitedTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    shape: Shape = OutlinedTextFieldDefaults.shape as Shape
+    shape: Shape = OutlinedTextFieldDefaults.shape as Shape,
+    containerColor: Color = Color.Transparent,
+    usePlaceholder: Boolean = false
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { if (it.length <= maxLength) onValueChange(it) },
-        label = { Text(label) },
+        label = if (usePlaceholder) null else ({ Text(label) }),
+        placeholder = if (usePlaceholder) ({ Text(label) }) else null,
         singleLine = singleLine,
         isError = error != null,
         supportingText = when {
@@ -49,5 +53,11 @@ fun LimitedTextField(
         visualTransformation = visualTransformation,
         modifier = modifier,
         shape = shape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor,
+            disabledContainerColor = containerColor,
+            errorContainerColor = containerColor
+        ),
         )
 }

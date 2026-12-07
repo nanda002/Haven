@@ -80,8 +80,8 @@ async function sendExpenseNotifications({
         payload: {
           token,
           notification: {
-            title: `${expense.paidByName} ${action} ${expense.description}`,
-            body,
+            title: action === "added" ? "New Expense" : "Expense Updated",
+            body: `${expense.paidByName} ${action} ${expense.description}. ${body}`,
           },
           android: {
             priority: "high",
@@ -333,8 +333,8 @@ exports.notifyOnTransferRequest = onDocumentCreated(
       await notifyUsers({
         uids: [t.toUid],
         householdId: event.params.householdId,
-        title: "Chore hand-over request",
-        body: `${t.fromName} wants to hand over "${t.choreTitle}" to you`,
+        title: "Chore Request",
+        body: `${t.fromName}: Can you take over ${t.choreTitle}?`,
         type: "chore_handover",
         channelId: "chores",
         pref: "choreRequested",
@@ -358,8 +358,8 @@ exports.notifyOnTransferResponse = onDocumentUpdated(
       await notifyUsers({
         uids: [after.fromUid],
         householdId: event.params.householdId,
-        title: accepted ? "Hand-over accepted" : "Hand-over declined",
-        body: `${after.toName} ${after.status} "${after.choreTitle}"`,
+        title: accepted ? "Chore Accepted" : "Chore Declined",
+        body: `${after.toName} ${after.status} ${after.choreTitle}.`,
         type: "handover_response",
         channelId: "chores",
         pref: accepted ? "choreAccepted" : "choreDeclined",
@@ -383,8 +383,8 @@ exports.notifyOnNewChore = onDocumentCreated(
       await notifyUsers({
         uids: [chore.assigneeUid],
         householdId: event.params.householdId,
-        title: "New chore for you",
-        body: `"${chore.title}" was added for you. ` +
+        title: "New Chore",
+        body: `A new chore for you: ${chore.title}. ` +
           `Due ${formatDay(chore.dueEpochDay)}`,
         type: "chore_added",
         channelId: "chores",
@@ -449,7 +449,7 @@ exports.notifyChoresDueToday = onSchedule(
           householdId,
           title: "It's your turn",
           body: titles.length === 1 ?
-            `"${titles[0]}" is due today` :
+            `${titles[0]} · Due today` :
             `${titles.length} chores are due today: ${titles.join(", ")}`,
           type: "chore_turn",
           channelId: "chores",
@@ -481,8 +481,8 @@ exports.notifyOnRoommateJoined = onDocumentWritten(
       await notifyUsers({
         uids: others,
         householdId,
-        title: "New roommate",
-        body: `${after.displayName || "Someone"} joined your household`,
+        title: "New Roommate",
+        body: `${after.displayName || "Someone"} joined your household.`,
         type: "roommate_accepted",
         channelId: "roommates",
         pref: "roommateJoined",

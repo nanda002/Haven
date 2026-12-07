@@ -42,6 +42,15 @@ fun showNotification(context: Context, title: String, body: String, type: String
 
     val notification = NotificationCompat.Builder(context, context.getString(channelFor(type)))
         .setSmallIcon(R.drawable.ic_notification)
+        .setColor(
+            if (
+                context.resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            ) android.graphics.Color.parseColor("#DCE7F5")
+            else android.graphics.Color.parseColor("#101F46")
+        )
+        .setColorized(false)
         .setContentTitle(title)
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))

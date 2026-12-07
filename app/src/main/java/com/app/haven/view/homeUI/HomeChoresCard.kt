@@ -30,7 +30,7 @@ fun HomeChoresCard(chores: List<Chore>, onClick: () -> Unit) {
     val today = todayEpochDay()
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Upcoming chores", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            DashboardSectionTitle("CHORES", Modifier.weight(1f))
             Text(
                 "View all", fontSize = 12.sp, color = DashboardColors.Muted,
                 modifier = Modifier.clickable(onClick = onClick)

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Haven</string>
+    <string name="app_name">HAVEN</string>
 
     <!-- notification channels (shown to the user in the phone's notification settings) -->
     <string name="channel_expenses_id" translatable="false">expenses</string>

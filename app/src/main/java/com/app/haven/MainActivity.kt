@@ -1,5 +1,9 @@
 package com.app.haven
 
+import com.app.haven.ui.theme.FrostedGlassBackground
+
+import androidx.compose.foundation.background
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,6 +24,8 @@ import com.app.haven.navigation.MainScaffold
 import com.app.haven.notifications.EXTRA_NOTIFICATION_TYPE
 import com.app.haven.notifications.NotificationTarget
 import com.app.haven.notifications.targetFor
+import com.app.haven.ui.theme.HavenAppearance
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.app.haven.ui.theme.HavenTheme
 import com.app.haven.view.authUI.AuthScreen
 import com.app.haven.view.authUI.WelcomeScreen
@@ -36,9 +42,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         if (savedInstanceState == null) pendingTarget = targetFor(intent.getStringExtra(EXTRA_NOTIFICATION_TYPE))
+        HavenAppearance.load(this)
         setContent {
-            HavenTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            val dark = when (HavenAppearance.mode) {
+                "Dark" -> true
+                "System" -> isSystemInDarkTheme()
+                else -> false
+            }
+
+            HavenTheme(darkTheme = dark) {
+                Box(Modifier.fillMaxSize().background(FrostedGlassBackground)) {
                     HavenApp(
                         pendingTarget = pendingTarget,
                         onTargetHandled = { pendingTarget = null }

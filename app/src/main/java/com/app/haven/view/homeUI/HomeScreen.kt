@@ -20,10 +20,12 @@ import com.app.haven.view.common.DrawerContent
 import com.app.haven.viewmodel.home.HomeBalanceViewModel
 import com.app.haven.viewmodel.home.HomeChoresViewModel
 import com.app.haven.viewmodel.home.HomeExpenseStatsViewModel
+import com.app.haven.viewmodel.home.HomeContributionViewModel
 import com.app.haven.viewmodel.home.HomeGroceryViewModel
 import com.app.haven.viewmodel.home.HomeViewModel
 import com.app.haven.viewmodel.home.HouseholdMembersViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.util.Calendar
 import com.app.haven.view.common.HavenNameplate
 
@@ -113,13 +115,20 @@ private fun Greeting(
 ) {
     val members by membersVm.members.collectAsStateWithLifecycle()
     val name = members.firstOrNull { it.uid == myUid }?.displayName.orEmpty()
-    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val hour by produceState(
+        initialValue = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    ) {
+        while (true) {
+            value = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            delay(1_000)
+        }
+    }
     val hello = when {
         hour < 12 -> "Good morning,"
         hour < 17 -> "Good afternoon,"
         else -> "Good evening,"
     }
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)) {
         Text(hello, fontSize = 13.sp, color = DashboardColors.Muted)
         Text(titleCase(name), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = DashboardColors.Ink)
     }
@@ -158,7 +167,10 @@ private fun BalanceSection(
     balanceVm: HomeBalanceViewModel = viewModel(factory = HomeBalanceViewModel.factory(householdId, myUid))
 ) {
     val state by balanceVm.state.collectAsStateWithLifecycle()
-    HomeBalanceCard(state, onClick = onOpenLedger)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DashboardSectionTitle("EXPENSES")
+        HomeBalanceCard(state, onClick = onOpenLedger)
+    }
 }
 
 @Composable
@@ -169,7 +181,22 @@ private fun ExpenseStatsSection(
     statsVm: HomeExpenseStatsViewModel = viewModel(factory = HomeExpenseStatsViewModel.factory(householdId, myUid))
 ) {
     val state by statsVm.state.collectAsStateWithLifecycle()
-    HomeExpenseStatsCard(state, onClick = onOpenLedger)
+    val contributionVm: HomeContributionViewModel = viewModel(
+        key = "contribution_$householdId-$myUid",
+        factory = HomeContributionViewModel.factory(householdId, myUid)
+    )
+
+    val contributionState by contributionVm.state.collectAsStateWithLifecycle()
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DashboardSectionTitle("SUMMARY")
+        HomeSummaryCard(
+        expenseState = state,
+        contributionState = contributionState,
+        myUid = myUid,
+        onOpenLedger = onOpenLedger
+        )
+    }
 }
 
 @Composable
@@ -192,4 +219,19 @@ private fun GrocerySection(
 ) {
     val state by groceryVm.unboughtItems.collectAsStateWithLifecycle()
     HomeGroceryCard(state, onClick = onOpenGrocery)
+}
+
+@Composable
+internal fun DashboardSectionTitle(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        modifier = modifier,
+        fontSize = 14.sp,
+        letterSpacing = 2.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = com.app.haven.ui.theme.HavenBlue
+    )
 }

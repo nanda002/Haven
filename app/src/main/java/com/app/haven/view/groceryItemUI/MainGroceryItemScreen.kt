@@ -1,5 +1,9 @@
 package com.app.haven.view.groceryItemUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.Check
@@ -198,12 +202,12 @@ fun MainGroceryItemScreen(
     )
 
     Column(
-        Modifier.fillMaxSize().background(OffWhite)
+        Modifier.fillMaxSize().background(FrostedGlassBackground)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(SageGreen)
+                .background(AdaptiveColors.groceries)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -217,7 +221,7 @@ fun MainGroceryItemScreen(
                 onClick = onShowBought,
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = SageSoft,
-                    contentColor = HavenBlue
+                    contentColor = AdaptiveColors.ink
                 )
             ) {
                 Text("Show Bought Items")
@@ -236,18 +240,18 @@ fun MainGroceryItemScreen(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White),
-                shape = RoundedCornerShape(24.dp)
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(24.dp),
+                containerColor = AdaptiveColors.card,
+                showCounter = false,
+                usePlaceholder = true
             )
             //barcode scanner icon
             IconButton(onClick = onScan) {
                 Icon(
                     Icons.Default.QrCodeScanner,
                     contentDescription = "Scan a barcode",
-                    tint = HavenBlue
+                    tint = AdaptiveColors.ink
                 )
             }
             //'+' button icon
@@ -385,7 +389,7 @@ private fun GrocerySectionCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = color,
-            contentColor = HavenBlue
+            contentColor = AdaptiveColors.ink
         ),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
     ) {
@@ -394,7 +398,7 @@ private fun GrocerySectionCard(
                 title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = HavenBlue,
+                color = AdaptiveColors.ink,
                 modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
             )
             content()

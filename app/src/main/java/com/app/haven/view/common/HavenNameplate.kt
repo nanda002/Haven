@@ -1,14 +1,16 @@
 package com.app.haven.view.common
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +26,7 @@ import com.app.haven.ui.theme.HavenHeadingFont
 import com.app.haven.ui.theme.HavenBlue
 import com.app.haven.ui.theme.PlaqueCream
 
-private val CollapseDistance = 120.dp
+private val CollapseDistance = 100.dp
 
 @Composable
 fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) {
@@ -35,8 +37,8 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) 
     val lineInset = lerp(6.dp, 3.dp, p)
     val innerInset = lerp(4.dp, 3.dp, p)
     val dot = lerp(6.dp, 4.dp, p)
-    val vPad = lerp(14.dp, 5.dp, p)
-    val hPad = lerp(26.dp, 16.dp, p)
+    val vPad = lerp(10.dp, 5.dp, p)
+    val hPad = lerp(22.dp, 16.dp, p)
 
     Box(
         Modifier
@@ -45,7 +47,25 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) 
             .padding(horizontal = 8.dp, vertical = lerp(10.dp, 6.dp, p))
     ) {
         IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.Filled.Menu, contentDescription = "Open menu", tint = HavenBlue)
+            Canvas(
+                modifier = Modifier
+                    .size(26.dp)
+                    .semantics { contentDescription = "Open menu" }
+            ) {
+                val stroke = 2.dp.toPx()
+
+                listOf(0.95f, 0.70f, 0.45f).forEachIndexed { index, length ->
+                    val y = size.height * (0.25f + index * 0.25f)
+
+                    drawLine(
+                        color = HavenBlue,
+                        start = Offset(stroke / 2, y),
+                        end = Offset(size.width * length, y),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
         }
 
         val outer = RoundedCornerShape(outerRadius)
@@ -84,7 +104,7 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) 
                         style = TextStyle(
                             fontFamily = HavenHeadingFont,
                             color = PlaqueCream,
-                            fontSize = lerp(34.sp, 18.sp, p)
+                            fontSize = lerp(30.sp, 18.sp, p)
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
