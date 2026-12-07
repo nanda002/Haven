@@ -196,7 +196,6 @@ private fun ExpenseStatsSection(
         contributionState = contributionState,
         myUid = myUid,
         onOpenLedger = onOpenLedger,
-        onOpenChores = onOpenChores
         )
     }
 }

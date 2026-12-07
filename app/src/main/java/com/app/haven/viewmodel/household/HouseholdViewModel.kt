@@ -41,15 +41,16 @@ class HouseholdViewModel(
         run(onDone) { households.createHousehold(name.trim()) }
     }
 
-    fun join(code: String, onJoined: (householdId: String, myUid: String) -> Unit) {
+    fun join(code: String, onJoined: (householdId: String, myUid: String, name: String) -> Unit) {
         if (code.isBlank()) { _ui.value = HouseholdSetupUiState(error = "Enter an invite code"); return }
         viewModelScope.launch {
             _ui.value = HouseholdSetupUiState(loading = true)
             try {
                 val householdId = households.joinHousehold(code)
                 val uid = FirebaseAuth.getInstance().currentUser?.uid ?: error("Not signed in")
+                val name = households.loadCurrentHousehold()?.name.orEmpty()
                 _ui.value = HouseholdSetupUiState()
-                onJoined(householdId, uid)
+                onJoined(householdId, uid, name)
             } catch (e: Exception) {
                 _ui.value = HouseholdSetupUiState(error = e.friendlyMessage())
             }

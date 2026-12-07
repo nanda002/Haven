@@ -1,6 +1,10 @@
 package com.app.haven.view.common.householdUI
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.text.font.FontWeight
+import com.app.haven.ui.theme.AdaptiveColors
+import com.app.haven.ui.theme.DashboardColors
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,7 +50,7 @@ fun HouseholdSetupScreen(
     val ui by vm.ui.collectAsStateWithLifecycle()
     val username by vm.username.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(SetupMode.CHOOSE) }
-    var joined by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    var joined by rememberSaveable { mutableStateOf<Triple<String, String, String>?>(null) }
     var name by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     // JOIN starts on the camera; true once the user chose to type the code instead
@@ -68,14 +72,14 @@ fun HouseholdSetupScreen(
 
     val j = joined
     if (mode == SetupMode.JOIN_EXPENSES && j != null) {
-        JoinExpensesScreen(householdId = j.first, myUid = j.second, onDone = onDone)
+        JoinExpensesScreen(householdId = j.first, myUid = j.second, householdName = j.third, onDone = onDone)
         return
     }
 
     if (mode == SetupMode.JOIN && !manual) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             JoinScanScreen(
-                onCode = { scanned -> code = scanned; vm.join(scanned) {hid, uid -> joined = hid to uid; mode = SetupMode.JOIN_EXPENSES }},
+                onCode = { scanned -> code = scanned; vm.join(scanned) {hid, uid, name -> joined = Triple(hid, uid, name); mode = SetupMode.JOIN_EXPENSES }},
                 onEnterManually = { manual = true; vm.clearError() },
                 onBack = { manual = true; vm.clearError() },
                 onRetry = { vm.clearError() },
@@ -96,22 +100,52 @@ fun HouseholdSetupScreen(
         ) {
             if (mode != SetupMode.JOIN) {
                 Text("Welcome! Let's set up your Haven.",
-                    style = MaterialTheme.typography.headlineSmall)
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DashboardColors.Ink,
+                    textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
             }
 
             when (mode) {
                 SetupMode.CHOOSE -> {
-                    Button({ mode = SetupMode.JOIN; manual = true }, Modifier.fillMaxWidth()) { Text("Join an existing household") }
+                    Button(
+                        { mode = SetupMode.JOIN; manual = true },
+                        Modifier.fillMaxWidth().height(52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AdaptiveColors.button,
+                            contentColor = AdaptiveColors.buttonText
+                        )
+                    ) { Text("Join an existing household") }
                     Spacer(Modifier.height(12.dp))
-                    OutlinedButton({ mode = SetupMode.CREATE }, Modifier.fillMaxWidth()) { Text("Create a new household") }
-                    Spacer(Modifier.height(24.dp))
+                    OutlinedButton(
+                        { mode = SetupMode.CREATE },
+                        Modifier.fillMaxWidth().height(52.dp),
+                        border = BorderStroke(1.dp, DashboardColors.Line),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DashboardColors.Ink)
+                    ) { Text("Create a new household") }
+                    Spacer(Modifier.height(40.dp))
+
                     // who is signed in, so it's clear which account is joining or creating
                     username?.let {
-                        Text("Logged in as $it", style = MaterialTheme.typography.bodyMedium)
+                        Text("Logged in as", fontSize = 13.sp, color = DashboardColors.Muted)
+                        Text(it, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DashboardColors.Ink)
+                        Spacer(Modifier.height(12.dp))
                     }
-                    TextButton(onLogout) { Text("Log out") }
-                    TextButton({ showDelete = true }) { Text("Delete account", color = MaterialTheme.colorScheme.error) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onLogout,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, DashboardColors.Line),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = DashboardColors.Ink)
+                        ) { Text("Log out") }
+                        OutlinedButton(
+                            { showDelete = true },
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) { Text("Delete account") }
+                    }
                 }
 
                 SetupMode.CREATE -> {
@@ -227,8 +261,8 @@ fun HouseholdSetupScreen(
                         "Join Household",
                         enabled = code.length == InputLimits.INVITE_CODE,
                         onSubmit = {
-                            vm.join(code) { hid, uid ->
-                                joined = hid to uid
+                            vm.join(code) { hid, uid, name ->
+                                joined = Triple(hid, uid, name)
                                 mode = SetupMode.JOIN_EXPENSES
                             }
                         },

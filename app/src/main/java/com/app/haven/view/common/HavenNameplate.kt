@@ -33,7 +33,7 @@ import com.app.haven.ui.theme.PlaqueCream
 private val CollapseDistance = 100.dp
 
 @Composable
-fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit, onClick: (() -> Unit)? = null) {
+fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: (() -> Unit)?, onClick: (() -> Unit)? = null) {
     val collapsePx = with(LocalDensity.current) { CollapseDistance.toPx() }
     val p = (scrollState.value / collapsePx).coerceIn(0f, 1f)
 
@@ -50,7 +50,8 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit, 
             .statusBarsPadding()
             .padding(horizontal = 8.dp, vertical = lerp(10.dp, 6.dp, p))
     ) {
-        IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
+        // no menu button when onMenu is null (e.g. the welcome step)
+        if (onMenu != null) IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
             val menuColor = AdaptiveColors.ink
             Canvas(
                 modifier = Modifier

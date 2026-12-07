@@ -217,14 +217,19 @@ fun MainGroceryItemScreen(
                 style = HavenPageTitleStyle
             )
 
-            OutlinedButton(
+            Button(
                 onClick = onShowBought,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = AdaptiveColors.groceries,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.background,
                     contentColor = AdaptiveColors.ink
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp
                 )
             ) {
-                Text("Show Bought Items")
+                Text("History")
             }
 
         //add bar: type an item, then tap +
