@@ -10,11 +10,13 @@
  * notifyOnNewSettlement - when a payment is recorded, notify the other person.
  */
 
-const {setGlobalOptions} = require("firebase-functions");
 const {
   onDocumentCreated,
   onDocumentUpdated,
+  onDocumentWritten,
 } = require("firebase-functions/v2/firestore");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {setGlobalOptions} = require("firebase-functions");
 const logger = require("firebase-functions/logger");
 const {initializeApp} = require("firebase-admin/app");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
@@ -32,6 +34,10 @@ const DEAD_TOKEN_ERRORS = [
 
 const money = (cents) => `$${(cents / 100).toFixed(2)}`;
 
+/**
+ * Sends an expense notification to each recipient's phones.
+ * @param {Object} o householdId, expenseId, expense, recipientUids, action
+ */
 async function sendExpenseNotifications({
   householdId,
   expenseId,
@@ -54,6 +60,7 @@ async function sendExpenseNotifications({
 
   // Build one message per device
   for (const userDoc of userDocs) {
+    if (userDoc.get("notificationPrefs.expenseAdded") === false) continue;
     // Getting the user token for each user
     const tokens = userDoc.get("fcmTokens") || [];
     // Checking if user is part of shares (required for editing expense)
@@ -73,8 +80,8 @@ async function sendExpenseNotifications({
         payload: {
           token,
           notification: {
-            title: `${expense.paidByName} ${action} ${expense.description}`,
-            body,
+            title: action === "added" ? "New Expense" : "Expense Updated",
+            body: `${expense.paidByName} ${action} ${expense.description}. ${body}`,
           },
           android: {
             priority: "high",
@@ -238,6 +245,7 @@ exports.notifyOnNewSettlement = onDocumentCreated(
       );
 
       const name = recorderDoc.get("displayName") || "A roommate";
+      if (userDoc.get("notificationPrefs.expenseAdded") === false) return;
       const paid = money(amount);
       const allSettled = settledInFull ? " You're all settled up." : "";
 
@@ -269,5 +277,217 @@ exports.notifyOnNewSettlement = onDocumentCreated(
           [userDoc],
           `settlement ${event.params.settlementId}`,
       );
+    },
+);
+
+
+/**
+ * Sends one notification to some people. Anyone who switched this type off
+ * in Settings (users/{uid}.notificationPrefs.<pref> === false) is skipped.
+ * @param {Object} o what to send and to whom
+ */
+async function notifyUsers({
+  uids, householdId, title, body, type, channelId, pref, targetId, label,
+}) {
+  const unique = [...new Set(uids)].filter(Boolean);
+  if (unique.length === 0) return;
+
+  const db = getFirestore();
+  const userDocs = await db.getAll(
+      ...unique.map((uid) => db.doc(`users/${uid}`)),
+  );
+
+  const messages = [];
+  for (const userDoc of userDocs) {
+    if (userDoc.get(`notificationPrefs.${pref}`) === false) continue;
+    for (const token of userDoc.get("fcmTokens") || []) {
+      messages.push({
+        uid: userDoc.id,
+        token,
+        payload: {
+          token,
+          notification: {title, body},
+          android: {priority: "high", notification: {channelId}},
+          data: {type, householdId, targetId: targetId || ""},
+        },
+      });
+    }
+  }
+  await sendAndCleanUp(messages, userDocs, label);
+}
+
+// "Thu, Nov 20" from an epoch day (a calendar day, so format in UTC)
+const formatDay = (epochDay) =>
+  new Date(epochDay * 86400000).toLocaleDateString("en-US", {
+    weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
+  });
+
+
+// 4. A roommate hands a chore over to you
+exports.notifyOnTransferRequest = onDocumentCreated(
+    "households/{householdId}/choreTransfers/{transferId}",
+    async (event) => {
+      const t = event.data && event.data.data();
+      if (!t || t.status !== "pending" || !t.toUid) return;
+
+      await notifyUsers({
+        uids: [t.toUid],
+        householdId: event.params.householdId,
+        title: "Chore Request",
+        body: `${t.fromName}: Can you take over ${t.choreTitle}?`,
+        type: "chore_handover",
+        channelId: "chores",
+        pref: "choreRequested",
+        targetId: event.params.transferId,
+        label: `transfer ${event.params.transferId} requested`,
+      });
+    },
+);
+
+
+// 5. Your hand-over was accepted or declined
+exports.notifyOnTransferResponse = onDocumentUpdated(
+    "households/{householdId}/choreTransfers/{transferId}",
+    async (event) => {
+      const before = event.data.before.data();
+      const after = event.data.after.data();
+      if (before.status !== "pending") return;
+      if (after.status !== "accepted" && after.status !== "declined") return;
+
+      const accepted = after.status === "accepted";
+      await notifyUsers({
+        uids: [after.fromUid],
+        householdId: event.params.householdId,
+        title: accepted ? "Chore Accepted" : "Chore Declined",
+        body: `${after.toName} ${after.status} ${after.choreTitle}.`,
+        type: "handover_response",
+        channelId: "chores",
+        pref: accepted ? "choreAccepted" : "choreDeclined",
+        targetId: event.params.transferId,
+        label: `transfer ${event.params.transferId} ${after.status}`,
+      });
+    },
+);
+
+
+// 6. A shared chore is added for you (personal chores live in
+// personalChores, so they never reach this trigger)
+exports.notifyOnNewChore = onDocumentCreated(
+    "households/{householdId}/chores/{choreId}",
+    async (event) => {
+      const chore = event.data && event.data.data();
+      if (!chore || !chore.assigneeUid) return;
+      // you don't need a push for a chore you gave yourself
+      if (chore.assigneeUid === chore.createdByUid) return;
+
+      await notifyUsers({
+        uids: [chore.assigneeUid],
+        householdId: event.params.householdId,
+        title: "New Chore",
+        body: `A new chore for you: ${chore.title}. ` +
+          `Due ${formatDay(chore.dueEpochDay)}`,
+        type: "chore_added",
+        channelId: "chores",
+        pref: "choreAdded",
+        targetId: event.params.choreId,
+        label: `chore ${event.params.choreId} added`,
+      });
+    },
+);
+
+
+// 7. Every morning: tell people their chores are due today.
+// Same calendar day the app uses (a whole number of days since 1970).
+const TURN_TIME_ZONE = "America/New_York";
+
+const todayEpochDay = (timeZone) => {
+  const [y, m, d] = new Intl.DateTimeFormat("en-CA", {timeZone})
+      .format(new Date()).split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+};
+
+exports.notifyChoresDueToday = onSchedule(
+    {schedule: "every day 08:00", timeZone: TURN_TIME_ZONE},
+    async () => {
+      const db = getFirestore();
+      const today = todayEpochDay(TURN_TIME_ZONE);
+      const byUser = new Map(); // uid -> {householdId, titles}
+
+      const add = (doc, uid, title) => {
+        if (!uid) return;
+        if (!byUser.has(uid)) {
+          byUser.set(uid, {householdId: doc.ref.parent.parent.id, titles: []});
+        }
+        byUser.get(uid).titles.push(title);
+      };
+
+      // 1) unfinished chores due today
+      const open = await db.collectionGroup("chores")
+          .where("dueEpochDay", "==", today).get();
+      for (const doc of open.docs) {
+        const c = doc.data();
+        if (!c.done) add(doc, c.assigneeUid, c.title);
+      }
+
+      // 2) finished repeating chores whose next turn starts today. The app
+      // rolls these over on the phone (resolveOccurrence), so the stored
+      // copy still shows the old date: due date + repeat interval = today.
+      for (const days of [1, 7, 14]) {
+        const rolled = await db.collectionGroup("chores")
+            .where("dueEpochDay", "==", today - days).get();
+        for (const doc of rolled.docs) {
+          const c = doc.data();
+          if (!c.done || c.repeatDays !== days || !c.nextAssigneeUid) continue;
+          if (c.endEpochDay > 0 && today > c.endEpochDay) continue;
+          add(doc, c.rotate ? c.nextAssigneeUid : c.assigneeUid, c.title);
+        }
+      }
+
+      for (const [uid, {householdId, titles}] of byUser) {
+        await notifyUsers({
+          uids: [uid],
+          householdId,
+          title: "It's your turn",
+          body: titles.length === 1 ?
+            `${titles[0]} · Due today` :
+            `${titles.length} chores are due today: ${titles.join(", ")}`,
+          type: "chore_turn",
+          channelId: "chores",
+          pref: "choreTurn",
+          label: `due today for ${uid}`,
+        });
+      }
+    },
+);
+
+
+// 8. A roommate joins the household (joining is instant with an invite code,
+// so there is no separate "accept" step). Also fires when someone comes back.
+exports.notifyOnRoommateJoined = onDocumentWritten(
+    "households/{householdId}/members/{uid}",
+    async (event) => {
+      const before = event.data.before.exists ?
+        event.data.before.data() : null;
+      const after = event.data.after.exists ? event.data.after.data() : null;
+      if (!after || after.active !== true) return;
+      if (before && before.active === true) return; // some other edit
+
+      const {householdId, uid} = event.params;
+      const members = await getFirestore()
+          .collection(`households/${householdId}/members`)
+          .where("active", "==", true).get();
+      const others = members.docs.map((d) => d.id).filter((id) => id !== uid);
+
+      await notifyUsers({
+        uids: others,
+        householdId,
+        title: "New Roommate",
+        body: `${after.displayName || "Someone"} joined your household.`,
+        type: "roommate_accepted",
+        channelId: "roommates",
+        pref: "roommateJoined",
+        targetId: uid,
+        label: `roommate ${uid} joined`,
+      });
     },
 );

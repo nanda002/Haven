@@ -1,7 +1,27 @@
 package com.app.haven.view.groceryItemUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.HavenPageTitleStyle
+import com.app.haven.ui.theme.OffWhite
+import com.app.haven.ui.theme.SageGreen
+import com.app.haven.ui.theme.SageSoft
+import com.app.haven.ui.theme.SageMuted
+import com.app.haven.ui.theme.SageInk
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -181,21 +201,31 @@ fun MainGroceryItemScreen(
         onDismiss = onScanDismissed
     )
 
-    //Building the screen
-    Column(Modifier
-        .fillMaxSize()
-        .padding(horizontal = 16.dp)) {
-        //title + button to the bought history (items grouped by the day they were bought)
-        Row(
-            Modifier
+    Column(
+        Modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, top = 24.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .background(AdaptiveColors.groceries)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Groceries", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            //show bought items button to show bought items history
-            OutlinedButton(onClick = onShowBought) { Text("Show Bought Items") }
-        }
+            Text(
+                text = "GROCERIES",
+                style = HavenPageTitleStyle
+            )
+
+            OutlinedButton(
+                onClick = onShowBought,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = AdaptiveColors.groceries,
+                    contentColor = AdaptiveColors.ink
+                )
+            ) {
+                Text("Show Bought Items")
+            }
 
         //add bar: type an item, then tap +
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -211,14 +241,31 @@ fun MainGroceryItemScreen(
                 ),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(24.dp),
+                containerColor = AdaptiveColors.card,
+                showCounter = false,
+                usePlaceholder = true
             )
             //barcode scanner icon
             IconButton(onClick = onScan) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan a barcode")
+                Icon(
+                    Icons.Default.QrCodeScanner,
+                    contentDescription = "Scan a barcode",
+                    tint = AdaptiveColors.ink
+                )
             }
             //'+' button icon
-            IconButton(onClick = submit, enabled = text.isNotBlank()) {
+            FilledIconButton(
+                onClick = submit,
+                enabled = text.isNotBlank(),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = AdaptiveColors.button,
+                    contentColor = AdaptiveColors.buttonText,
+                    disabledContainerColor = AdaptiveColors.button.copy(alpha = 0.3f),
+                    disabledContentColor = AdaptiveColors.buttonText
+                )
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Add item")
             }
         }
@@ -251,6 +298,8 @@ fun MainGroceryItemScreen(
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
+        }
+
         Spacer(Modifier.height(8.dp))
 
         //the list of bought items takes the space between the add bar and the bottom bar
@@ -267,12 +316,15 @@ fun MainGroceryItemScreen(
 
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = 16.dp,
+                        vertical = 8.dp
+                    )
                 ) {
                     item {
                         GrocerySectionCard(
                             title = "To Buy",
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                            color = AdaptiveColors.card
                         ) {
                             if (toBuy.isEmpty()) {
                                 Text(
@@ -295,7 +347,7 @@ fun MainGroceryItemScreen(
                         item {
                             GrocerySectionCard(
                                 title = "Bought",
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                                color = AdaptiveColors.groceries
                             ) {
                                 bought.forEach { item ->
                                     key(item.id) {
@@ -312,7 +364,10 @@ fun MainGroceryItemScreen(
         }
         //bar shown at the bottom of the screen
         //using animated visibility for smooth in n out transitions
-        AnimatedVisibility(visible = showBar) {
+        AnimatedVisibility(
+            visible = showBar,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        ) {
             AddToExpenseBar(
                 count = boughtByMeCount,
                 onAddToExpense = onAddToExpense,
@@ -331,13 +386,19 @@ private fun GrocerySectionCard(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(containerColor = color),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = color,
+            contentColor = AdaptiveColors.ink
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = AdaptiveColors.ink,
                 modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
             )
             content()
@@ -359,17 +420,57 @@ fun GroceryRow(
     //(once someone buys it, it's theirs to uncheck, so the adder can't remove it from under them)
     val canEdit = item.addedByUid == myUid && !item.bought
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = item.bought, onCheckedChange = { onToggleBought(item) }, enabled = canToggle)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .toggleable(
+                    value = item.bought,
+                    enabled = canToggle,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggleBought(item) }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (item.bought) {
+                            SageMuted.copy(alpha = if (canToggle) 1f else 0.55f)
+                        } else Color.Transparent
+                    )
+                    .border(
+                        width = 1.5.dp,
+                        color = SageMuted.copy(alpha = if (canToggle) 1f else 0.55f),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (item.bought) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 item.description,
                 style = MaterialTheme.typography.bodyLarge,
+                color = if (item.bought) AdaptiveColors.sageInk else AdaptiveColors.ink,
                 textDecoration = if (item.bought) TextDecoration.LineThrough else null
             )
             if (item.note.isNotBlank()) {
                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = AdaptiveColors.groceries,
                     shape = RoundedCornerShape(6.dp),
                     modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                 ) {
@@ -381,13 +482,13 @@ fun GroceryRow(
                             Icons.AutoMirrored.Filled.Notes,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            tint = AdaptiveColors.sageInk
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             item.note,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = AdaptiveColors.sageInk
                         )
                     }
                 }
@@ -418,7 +519,7 @@ private fun AddToExpenseBar(
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = AdaptiveColors.groceries,
         tonalElevation = 3.dp,
         shadowElevation = 3.dp
     ) {

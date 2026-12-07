@@ -11,6 +11,7 @@ import com.app.haven.domain.chore.todayEpochDay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -27,8 +28,18 @@ class HomeChoresViewModel(
             list.filter { !it.done && it.assigneeUid == myUid && it.dueEpochDay <= today + 7 }
                 .sortedBy { it.dueEpochDay }
         }
+        .retryWhen { cause, attempt ->
+            if (cause is com.google.firebase.firestore.FirebaseFirestoreException &&
+                cause.code in setOf(
+                    com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE,
+                    com.google.firebase.firestore.FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+                ) && attempt < 5) {
+                kotlinx.coroutines.delay(1000L)
+                true
+            } else false
+        }
         .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     companion object {
         fun factory(householdId: String, myUid: String) = viewModelFactory {

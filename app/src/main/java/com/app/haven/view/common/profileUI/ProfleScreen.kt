@@ -1,11 +1,23 @@
 package com.app.haven.view.common.profileUI
 
-import com.app.haven.domain.chore.formatEpochDay
-import com.app.haven.viewmodel.common.profile.VacationInfo
+import com.app.haven.ui.theme.LocalHavenDark
+
+import com.app.haven.ui.theme.AdaptiveColors
+
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.OffWhite
+import com.app.haven.ui.theme.PowderBlue
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -20,37 +32,108 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.app.haven.view.common.PageHeader
 import com.app.haven.viewmodel.common.profile.ProfileInfo
 import com.app.haven.viewmodel.common.profile.ProfileUiState
 import com.app.haven.viewmodel.common.profile.ProfileViewModel
-import coil3.compose.AsyncImage
-import com.app.haven.view.common.CameraCard
-import com.app.haven.view.common.NotificationsCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.app.haven.view.common.PageHeader
 
-//Profile: who the user is, their household, and placeholder settings/privacy sections
+//Profile: who the user is and their household details
+//(notifications and camera moved to Settings, vacation moved to the Vacation mode screen)
 @Composable
 fun ProfileScreen(
     onClose: () -> Unit,
-    onOpenVacationSetup: () -> Unit = {},
     vm: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
     val state by vm.ioState.collectAsStateWithLifecycle()
     val uploading by vm.uploading.collectAsStateWithLifecycle()
     val uploadError by vm.uploadError.collectAsStateWithLifecycle()
-    val vacation by vm.vacation.collectAsStateWithLifecycle()
-    val vacationError by vm.vacationError.collectAsStateWithLifecycle()
+    val savingProfile by vm.savingProfile.collectAsStateWithLifecycle()
+    val profileError by vm.profileError.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf(false) }
 
     //Android's photo picker: no storage permission needed; gives back the chosen image (or null if cancelled)
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(vm::onPhotoPicked)
     }
 
+    val profile = (state as? ProfileUiState.Success)?.profile
+
+    if (editing && profile != null) {
+        var username by remember(profile.uid) {
+            mutableStateOf(profile.username)
+        }
+
+        AlertDialog(
+            onDismissRequest = {
+                if (!savingProfile) editing = false
+            },
+            title = { Text("Edit Profile") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            pickPhoto.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        enabled = !uploading
+                    ) {
+                        Text(if (uploading) "Uploading…" else "Change photo")
+                    }
+
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = {
+                            if (it.length <= 40) username = it
+                        },
+                        label = { Text("Username") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = profile.email,
+                        onValueChange = {},
+                        label = { Text("Email") },
+                        readOnly = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    profileError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        vm.saveUsername(username) { editing = false }
+                    },
+                    enabled = !savingProfile &&
+                        !uploading && username.isNotBlank()
+                ) {
+                    Text(if (savingProfile) "Saving…" else "Save Changes")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { editing = false },
+                    enabled = !savingProfile
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        PageHeader("Profile", onBack = onClose)
+        PageHeader("PROFILE", onBack = onClose)
 
         Box(Modifier.fillMaxSize()) {
             when (val s = state) {
@@ -64,8 +147,7 @@ fun ProfileScreen(
                 }
                 is ProfileUiState.Success -> ProfileContent(
                     s.profile, uploading, uploadError,
-                    vacation = vacation, vacationError = vacationError,
-                    onStartVacation = onOpenVacationSetup, onEndVacation = vm::endVacation,
+                    onEdit = { editing = true },
                     onChangePhoto = {
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
@@ -81,19 +163,29 @@ private fun ProfileContent(
     uploading: Boolean,
     uploadError: String?,
     onChangePhoto: () -> Unit,
-    vacation: VacationInfo,
-    vacationError: String?,
-    onStartVacation: () -> Unit,
-    onEndVacation: () -> Unit
+    onEdit: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        //profile picture (or initials if there isn't one) + name and email
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        //profile picture (or initials if there isn't one) + username
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+        if (LocalHavenDark.current) Color(0xFF101C32)
+        else HavenBlue
+    )
+                .padding(vertical = 28.dp, horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Box(
-                Modifier.size(88.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                Modifier.size(100.dp)
+                    .border(3.dp, Color.White, CircleShape)
+                    .padding(5.dp)
+                    .clip(CircleShape)
+                    .background(AdaptiveColors.ledger),
                 contentAlignment = Alignment.Center
             ) {
                 if (p.photoUrl != null) {
@@ -114,49 +206,56 @@ private fun ProfileContent(
                 }
                 if (uploading) CircularProgressIndicator()
             }
-            TextButton(onChangePhoto, enabled = !uploading) {
-                Text(if (uploading) "Uploading…" else "Change photo")
+            TextButton(onClick = onEdit) {
+                Text("Edit Profile", color = Color.White)
             }
             uploadError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Spacer(Modifier.height(4.dp))
-            Text(p.username, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(p.email, style = MaterialTheme.typography.bodyMedium)
-            p.joinedAtMillis?.let {
-                Text("Joined ${it.longDate()}", style = MaterialTheme.typography.bodySmall)
-            }
+            Text(
+                p.username.uppercase(),
+                fontFamily = FontFamily.Serif,
+                fontSize = 26.sp,
+                letterSpacing = 3.sp,
+                color = Color.White,
+                fontWeight = FontWeight.Normal
+            )
         }
 
-        ProfileSection("Household") {
-            if (p.householdName != null) {
-                Text(p.householdName, style = MaterialTheme.typography.titleMedium)
-                Text("${p.memberCount} member(s)", style = MaterialTheme.typography.bodyMedium)
-            } else {
-                Text("Couldn't load your household", style = MaterialTheme.typography.bodyMedium)
+        //everything about the user in one card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = if (LocalHavenDark.current)
+        Color(0xFF152237)
+    else AdaptiveColors.card
+        ) {
+            Column(
+                Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    "PERSONAL DETAILS",
+                    color = AdaptiveColors.ink,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp
+                )
+            InfoRow("Username", p.username)
+            InfoRow("Email", p.email)
+            p.joinedAtMillis?.let { InfoRow("Joined", it.longDate()) }
             }
         }
-
-
-        //notifications on/off, with a button to change it
-        NotificationsCard()
-        CameraCard()
-
-//        //data usage from app
-//        ProfileSection("Privacy") {
-//            Text(
-//                "Coming soon",
-//                style = MaterialTheme.typography.bodyMedium
-//            )
-//        }
-
-        VacationModeSection(vacation, vacationError, onStartVacation, onEndVacation)
     }
 }
 
-//a titled white card for each section
+//a titled white card for each section (public: the Vacation mode screen uses it too)
 @Composable
-private fun ProfileSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+fun ProfileSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -165,7 +264,15 @@ private fun ProfileSection(title: String, content: @Composable ColumnScope.() ->
     }
 }
 
-//"Chris Mary" -> "CM", "chris" -> "C"
+//one label on the left, its value on the right
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
 private fun String.initials(): String =
     trim().split(" ").filter { it.isNotBlank() }.take(2)
         .joinToString("") { it.first().uppercase() }
@@ -174,31 +281,3 @@ private fun String.initials(): String =
 //millis -> "Nov 3, 2026"
 private fun Long.longDate(): String =
     SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(this))
-
-// Right above Log out. Switching on opens the Vacation screen, it only turns on after the chores are sorted.
-@Composable
-private fun VacationModeSection(
-    vacation: VacationInfo,
-    error: String?,
-    onStart: () -> Unit,
-    onEnd: () -> Unit
-) {
-    ProfileSection("Vacation Mode") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (vacation.on) "On" else "Off", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (vacation.on)
-                        "Since ${formatEpochDay(vacation.sinceEpochDay)}. You won't be given new chores automatically and your contribution is paused."
-                    else
-                        "Turn it on when you are away. You will hand over or finish your open chores first.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Switch(checked = vacation.on, onCheckedChange = { if (it) onStart() else onEnd() })
-        }
-        error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}

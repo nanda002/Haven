@@ -1,5 +1,17 @@
 package com.app.haven.view.common.householdUI
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.app.haven.ui.theme.FrostedGlassBackground
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -65,7 +77,7 @@ fun HouseholdSetupScreen(
             JoinScanScreen(
                 onCode = { scanned -> code = scanned; vm.join(scanned) {hid, uid -> joined = hid to uid; mode = SetupMode.JOIN_EXPENSES }},
                 onEnterManually = { manual = true; vm.clearError() },
-                onBack = { mode = SetupMode.CHOOSE; vm.clearError() },
+                onBack = { manual = true; vm.clearError() },
                 onRetry = { vm.clearError() },
                 joining = ui.loading,
                 error = ui.error
@@ -73,16 +85,24 @@ fun HouseholdSetupScreen(
         }
     } else {
         Column(
-            Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(24.dp),
+            Modifier.fillMaxSize()
+                
+                .systemBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Welcome! Let's set up your Haven.", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(24.dp))
+            if (mode != SetupMode.JOIN) {
+                Text("Welcome! Let's set up your Haven.",
+                    style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(24.dp))
+            }
 
             when (mode) {
                 SetupMode.CHOOSE -> {
-                    Button({ mode = SetupMode.JOIN; manual = false }, Modifier.fillMaxWidth()) { Text("Join an existing household") }
+                    Button({ mode = SetupMode.JOIN; manual = true }, Modifier.fillMaxWidth()) { Text("Join an existing household") }
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton({ mode = SetupMode.CREATE }, Modifier.fillMaxWidth()) { Text("Create a new household") }
                     Spacer(Modifier.height(24.dp))
@@ -103,18 +123,120 @@ fun HouseholdSetupScreen(
                 }
 
                 SetupMode.JOIN -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(26.dp),
+                        color = Color(0xFF101F46)
+                    ) {
+                        Column(
+                            Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Home,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(46.dp)
+                            )
+                            Text(
+                                "Welcome home.",
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 30.sp,
+                                color = Color.White
+                            )
+                            Text(
+                                "Your shared space awaits.",
+                                color = Color(0xFFDCE7F5),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(30.dp))
+
+                    Text(
+                        "JOIN YOUR HOUSEHOLD",
+                        letterSpacing = 2.sp,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Card(
+                        onClick = {
+                            manual = false
+                            vm.clearError()
+                        },
+                        enabled = !ui.loading,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                        )
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(26.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.QrCodeScanner,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(52.dp)
+                            )
+                            Text(
+                                "Scan QR Code",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                "Scan your roommate's invitation",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+
+                    Text(
+                        "OR ENTER YOUR CODE",
+                        letterSpacing = 1.sp,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
                     LimitedTextField(
                         value = code,
-                        onValueChange = { code = it.uppercase().filter { c -> c.isLetterOrDigit() } },
+                        onValueChange = {
+                            code = it.uppercase().filter { c -> c.isLetterOrDigit() }
+                        },
                         maxLength = InputLimits.INVITE_CODE,
-                        label = "Invite code",
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                        label = "Household code",
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    FormFooter(ui.error, ui.loading, "Join",
+
+                    FormFooter(
+                        ui.error,
+                        ui.loading,
+                        "Join Household",
                         enabled = code.length == InputLimits.INVITE_CODE,
-                        onSubmit = { vm.join(code) {hid, uid -> joined = hid to uid; mode = SetupMode.JOIN_EXPENSES } },
-                        onBack = { manual = false; vm.clearError() })
+                        onSubmit = {
+                            vm.join(code) { hid, uid ->
+                                joined = hid to uid
+                                mode = SetupMode.JOIN_EXPENSES
+                            }
+                        },
+                        onBack = {
+                            mode = SetupMode.CHOOSE
+                            vm.clearError()
+                        }
+                    )
                 }
 
                 SetupMode.JOIN_EXPENSES -> {}

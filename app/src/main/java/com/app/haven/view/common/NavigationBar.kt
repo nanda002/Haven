@@ -1,9 +1,11 @@
 package com.app.haven.view.common
 
+import com.app.haven.ui.theme.AdaptiveColors
+import com.app.haven.ui.theme.HavenBlue
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
@@ -16,10 +18,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.haven.domain.chore.titleCase
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.automirrored.outlined.Logout
 
-private val Navy = Color(0xFF1F3A5F)
-private val SelectedBg = Color(0xFFD3E4FA)
-private val Grey = Color(0xFF6B7280)
+private val Navy: Color
+    @Composable get() = AdaptiveColors.ink
+private val SelectedBg: Color
+    @Composable get() = AdaptiveColors.ledger
+private val Grey: Color
+    @Composable get() = AdaptiveColors.muted
 
 @Composable
 fun DrawerContent(
@@ -28,10 +36,12 @@ fun DrawerContent(
     selected: String?,
     onProfile: () -> Unit,
     onHousehold: () -> Unit,
+    onVacationMode: () -> Unit,
+    onSettings: () -> Unit,
     onLogout: () -> Unit
 ) {
     ModalDrawerSheet(
-        drawerContainerColor = Color.White,   // set in the theme file
+        drawerContainerColor = AdaptiveColors.card,   // set in the theme file
         drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
     ) {
         Row(
@@ -55,11 +65,26 @@ fun DrawerContent(
         DrawerRow("Profile", Icons.Outlined.Person, selected == "profile", onProfile)
         Spacer(Modifier.height(8.dp))
         DrawerRow("Household", Icons.Outlined.Home, selected == "household", onHousehold)
-        Spacer(Modifier.weight(1f))
-        HorizontalDivider(Modifier.padding(horizontal = 24.dp), color = Navy.copy(alpha = 0.12f))
         Spacer(Modifier.height(8.dp))
-        TextButton(onLogout, Modifier.align(Alignment.CenterHorizontally).height(56.dp)) {
-            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = Navy.copy(alpha = 0.7f))
+        DrawerRow("Vacation mode", Icons.Outlined.DateRange, selected == "vacation", onVacationMode)
+        Spacer(Modifier.height(8.dp))
+        DrawerRow("Settings", Icons.Outlined.Settings, selected == "settings", onSettings)
+        Spacer(Modifier.weight(1f))
+        HorizontalDivider(
+            Modifier.padding(horizontal = 24.dp),
+            color = Navy.copy(alpha = 0.12f)
+        )
+        Spacer(Modifier.height(8.dp))
+
+        TextButton(
+            onLogout,
+            Modifier.align(Alignment.CenterHorizontally).height(56.dp)
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.Logout,
+                contentDescription = null,
+                tint = Navy.copy(alpha = 0.7f)
+            )
             Spacer(Modifier.width(12.dp))
             Text("Log out", fontSize = 17.sp, color = Navy.copy(alpha = 0.85f))
         }

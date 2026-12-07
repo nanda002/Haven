@@ -72,6 +72,32 @@ class UserActions(
         return url
     }
 
+    suspend fun updateUsername(username: String) {
+        val clean = username.trim()
+        require(clean.isNotEmpty()) { "Enter a username" }
+        require(clean.length <= 40) { "Username is too long" }
+
+        val uid = auth.currentUser?.uid
+            ?: throw IllegalStateException("Not signed in")
+
+        val userRef = db.collection("users").document(uid)
+        val householdId = userRef.get().await().getString("householdId")
+
+        val batch = db.batch()
+        batch.update(userRef, "username", clean)
+
+        if (householdId != null) {
+            val memberRef = db.collection("households")
+                .document(householdId)
+                .collection("members")
+                .document(uid)
+
+            batch.update(memberRef, "displayName", clean)
+        }
+
+        batch.commit().await()
+    }
+
     suspend fun deleteAccount(password: String) {
         val user = auth.currentUser ?: throw IllegalStateException("Not signed in")
         val email = user.email ?: throw IllegalStateException("This account has no email")

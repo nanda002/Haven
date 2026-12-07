@@ -1,62 +1,86 @@
 package com.app.haven.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
+// Dark mode is switched off by default. This is a simple blue-toned fallback in case it is ever turned on.
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80,
-    background = Color(0xFF1C1B1F),
-    surface = Color(0xFF1C1B1F),
-    onBackground = Color(0xFFE6E1E5),
-    onSurface = Color(0xFFE6E1E5)
+    primary = Color(0xFFB9D3F4),
+    onPrimary = Color(0xFF101F46),
+    primaryContainer = Color(0xFF243D60),
+    onPrimaryContainer = Color(0xFFDCE7F5),
+
+    secondary = Color(0xFFBACCE4),
+    onSecondary = Color(0xFF152747),
+    secondaryContainer = Color(0xFF30445F),
+    onSecondaryContainer = Color(0xFFE6EDF8),
+
+    background = Color(0xFF101827),
+    onBackground = Color(0xFFF1F4FA),
+
+    surface = Color(0xFF152237),
+    onSurface = Color(0xFFF1F4FA),
+    surfaceVariant = Color(0xFF26384F),
+    onSurfaceVariant = Color(0xFFBAC7D9),
+
+    surfaceContainerLowest = Color(0xFF1B2C45),
+    surfaceContainerLow = Color(0xFF1E304A),
+    surfaceContainer = Color(0xFF22354F),
+    surfaceContainerHigh = Color(0xFF293D58),
+    surfaceContainerHighest = Color(0xFF304761),
+
+    outline = Color(0xFF7790B4),
+    outlineVariant = Color(0xFF405673),
+
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF502B30),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = HavenBlue,
     onPrimary = Color.White,
-    primaryContainer = HavenBlueContainer,
-    onPrimaryContainer = HavenBlueDark,
-    inversePrimary = Color(0xFF9CC9F0),
+    primaryContainer = PowderBlue,
+    onPrimaryContainer = HavenBlue,
+    inversePrimary = HavenBlueContainer,
 
-    secondary = Color(0xFF52677D),
+    secondary = SlateBlue,
     onSecondary = Color.White,
-    secondaryContainer = HavenBlueContainer,   // nav bar highlight, chips
-    onSecondaryContainer = HavenBlueDark,
+    secondaryContainer = PowderBlue,
+    onSecondaryContainer = HavenBlue,
 
-    tertiary = Color(0xFF4A7FA8),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDCEBF7),
-    onTertiaryContainer = HavenBlueDark,
+    tertiary = Apricot,
+    onTertiary = PlumInk,
+    tertiaryContainer = ApricotSoft,
+    onTertiaryContainer = PlumInk,
 
-    background = HavenBackground,
-    onBackground = Color(0xFF1C1B1F),
-    surface = HavenBackground,
-    onSurface = Color(0xFF1C1B1F),
-    surfaceVariant = Color(0xFFE1EBF3),
-    onSurfaceVariant = Color(0xFF44525F),
+    background = OffWhite,
+    onBackground = PlumInk,
+    surface = OffWhite,
+    onSurface = PlumInk,
+    surfaceVariant = PowderBlue,
+    onSurfaceVariant = SlateBlue,
     surfaceTint = HavenBlue,
-    inverseSurface = Color(0xFF2F3A45),
-    inverseOnSurface = Color(0xFFEFF5FA),
+    inverseSurface = HavenBlue,
+    inverseOnSurface = OffWhite,
 
-    // cards, nav bar, dialogs, text fields all draw from these
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFEAF3FF),
-    surfaceContainer = Color(0xFFEAF3FA),
-    surfaceContainerHigh = Color(0xFFE3EEF7),
-    surfaceContainerHighest = Color(0xFFDCE8F2),
+    surfaceContainerLow = OffWhite,
+    surfaceContainer = Color(0xFFF0F3F7),
+    surfaceContainerHigh = Color(0xFFE8EDF3),
+    surfaceContainerHighest = PowderBlue,
 
-    outline = Color(0xFF7A8FA3),
-    outlineVariant = Color(0xFFC3D3E0)
+    outline = SlateBlue,
+    outlineVariant = Hairline
 )
 
 @Composable
@@ -70,14 +94,15 @@ fun HavenTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalHavenDark provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

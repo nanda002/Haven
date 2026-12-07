@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -105,6 +106,17 @@ class TransferNoticesViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
     fun onErrorShown() { _error.value = null }
+
+    init {
+        viewModelScope.launch {
+            _error.collectLatest { message ->
+                if (message != null) {
+                    kotlinx.coroutines.delay(4000L)
+                    _error.compareAndSet(message, null)
+                }
+            }
+        }
+    }
 
     private val answering = mutableSetOf<String>()
 

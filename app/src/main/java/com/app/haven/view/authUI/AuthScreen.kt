@@ -1,6 +1,6 @@
 package com.app.haven.view.authUI
+import com.app.haven.ui.theme.HavenBlue
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.haven.domain.InputLimits
 import com.app.haven.view.common.LimitedTextField
 import com.app.haven.viewmodel.auth.AuthViewModel
+import androidx.compose.ui.unit.sp
+
+private val Navy = HavenBlue
 
 @Composable
 fun AuthScreen(
@@ -25,27 +29,22 @@ fun AuthScreen(
     vm: AuthViewModel = viewModel()
 ) {
     BackHandler(onBack = onBack)
-    Log.d("AuthScreen", "Composing AuthScreen")
     val ui by vm.ui.collectAsStateWithLifecycle()
     var isSignUp by remember { mutableStateOf(startInSignUp) }
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    CompositionLocalProvider(LocalContentColor provides Navy) {
         Column(
-            Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
+            Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (isSignUp) "Create your account" else "Log in",
-                style = MaterialTheme.typography.headlineMedium
+                if (isSignUp) "CREATE AN ACCOUNT" else "LOG IN",
+                style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 2.sp)
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
             if (isSignUp) {
                 LimitedTextField(
@@ -89,19 +88,23 @@ fun AuthScreen(
             Button(
                 enabled = !ui.loading,
                 modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White),
                 onClick = {
                     if (isSignUp) vm.signUp(username, email, password, onAuthenticated)
                     else vm.logIn(email, password, onAuthenticated)
                 }
             ) {
-                if (ui.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text(if (isSignUp) "Sign up" else "Log in")
+                if (ui.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+                else Text(if (isSignUp) "SIGN UP" else "LOG IN")
             }
 
             TextButton(onClick = { isSignUp = !isSignUp; vm.clearError() }) {
-                Text(if (isSignUp) "Already have an account? Log in" else "Don't have an account? Sign up")
+                Text(
+                    if (isSignUp) "Already have an account? Log in" else "Don't have an account? Sign up",
+                    color = Navy
+                )
             }
-            TextButton(onClick = { vm.clearError(); onBack() }) { Text("Back") }
+            TextButton(onClick = { vm.clearError(); onBack() }) { Text("Back", color = Navy) }
         }
     }
 }

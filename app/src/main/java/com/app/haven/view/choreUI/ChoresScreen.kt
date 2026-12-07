@@ -1,5 +1,7 @@
 package com.app.haven.view.choreUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
 import android.os.Process.myUid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.HavenPageTitleStyle
+import com.app.haven.ui.theme.Apricot
+import com.app.haven.ui.theme.ApricotSoft
+import com.app.haven.ui.theme.PlaqueCream
+import com.app.haven.ui.theme.OffWhite
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -121,7 +129,7 @@ fun ChoresScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = {
             Column {
@@ -132,31 +140,51 @@ fun ChoresScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onAddChore,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                containerColor = AdaptiveColors.button,
+                contentColor = AdaptiveColors.buttonText
             ) { Icon(Icons.Default.Add, contentDescription = "Add chore") }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(
-                Modifier
+            Column(
+                modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, top = 24.dp, end = 16.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(AdaptiveColors.chores)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    "Chores",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f)
+                    text = "CHORES",
+                    style = HavenPageTitleStyle,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
-                OutlinedButton(onClick = onOpenHistory) { Text("History") }
+
+                Button(
+                    onClick = onOpenHistory,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        contentColor = AdaptiveColors.ink
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp
+                    )
+                ) {
+                    Text("History")
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    ChoreTabs(
+                        selected = tab,
+                        onSelect = { tabIndex = it.ordinal }
+                    )
+                }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                ChoreTabs(selected = tab, onSelect = { tabIndex = it.ordinal })
-            }
+
             Spacer(Modifier.height(20.dp))
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -207,7 +235,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
         Modifier
             .padding(horizontal = 24.dp)
             .clip(RoundedCornerShape(50))
-            .background(scheme.surfaceVariant.copy(alpha = 0.6f))
+            .background(Apricot.copy(alpha = 0.25f))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -216,7 +244,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) scheme.primaryContainer else Color.Transparent)
+                    .background(if (isSelected) AdaptiveColors.button else Color.Transparent)
                     .selectable(selected = isSelected, onClick = { onSelect(option) }, role = Role.Tab)
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -225,7 +253,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
                     option.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+                    color = if (isSelected) AdaptiveColors.buttonText else AdaptiveColors.ink
                 )
             }
         }
@@ -262,12 +290,17 @@ private fun ChoreList(
                             section.title,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            color = if (section == ChoreSection.OVERDUE ||
+                                section == ChoreSection.COMPLETED)
+                                AdaptiveColors.brownText else AdaptiveColors.ink,
                             modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
                         )
                         // one white rounded container per section, rows separated by thin dividers
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            color = if (section == ChoreSection.COMPLETED)
+                                AdaptiveColors.chores
+                            else MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
@@ -317,7 +350,8 @@ private fun ChoreItem(
     var expanded by rememberSaveable(chore.id) { mutableStateOf(false) }
     val category = ChoreCategory.fromKey(chore.category)
     val status = chore.status(today)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val muted = if (chore.done) AdaptiveColors.brownText
+        else MaterialTheme.colorScheme.onSurfaceVariant
 
     // only dates that need to be read: how late it is, or which day it falls on
     // Displays the due-date label only when it provides useful information
@@ -339,28 +373,38 @@ private fun ChoreItem(
             Modifier
                 .fillMaxWidth()
                 .clickable { expanded = !expanded }
-                .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 14.dp, end = 18.dp, top = 20.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CompletionCircle(done = chore.done, enabled = allowed, onClick = onToggle)
-            Spacer(Modifier.width(4.dp))
-            Column(Modifier.weight(1f)) {
+            Spacer(Modifier.width(10.dp))
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 Text(
                     chore.title,
                     style = MaterialTheme.typography.titleMedium,
+                    color = if (chore.done) AdaptiveColors.brownText else AdaptiveColors.ink,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     secondary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (orphaned) amberTextColor() else muted
+                    color = if (orphaned) AdaptiveColors.brownText else muted
                 )
             }
             if (trailing != null) {
                 Text(
                     trailing,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (status == ChoreStatus.OVERDUE) amberTextColor() else muted
+                    color = if (status == ChoreStatus.OVERDUE) AdaptiveColors.brownText else muted,
+                    modifier = if (status == ChoreStatus.OVERDUE) {
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(AdaptiveColors.chores)
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    } else Modifier
                 )
                 Spacer(Modifier.width(8.dp))
             }
@@ -396,7 +440,7 @@ private fun CompletionCircle(done: Boolean, enabled: Boolean, onClick: () -> Uni
                 .size(26.dp)
                 .clip(CircleShape)
                 .then(
-                    if (done) Modifier.background(scheme.primary)
+                    if (done) Modifier.background(Color(0xFF593C2B))
                     else Modifier.border(
                         2.dp,
                         if (enabled) scheme.outline else scheme.outlineVariant.copy(alpha = 0.5f),
@@ -409,7 +453,7 @@ private fun CompletionCircle(done: Boolean, enabled: Boolean, onClick: () -> Uni
                 Icon(
                     Icons.Default.Check,
                     contentDescription = "Completed",
-                    tint = scheme.onPrimary,
+                    tint = Color.White,
                     modifier = Modifier.size(16.dp)
                 )
             }

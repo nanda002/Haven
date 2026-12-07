@@ -1,6 +1,21 @@
 package com.app.haven.view.choreUI
 
+import com.app.haven.ui.theme.LocalHavenDark
+
+import com.app.haven.ui.theme.AdaptiveColors
+
+import com.app.haven.ui.theme.FrostedGlassBackground
+
 import androidx.compose.foundation.layout.*
+
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.app.haven.ui.theme.HavenBlue
+import com.app.haven.ui.theme.ApricotSoft
+import com.app.haven.ui.theme.OffWhite
+
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,7 +71,33 @@ fun AddChoreScreen(
             PageHeader("Edit chore", onBack = onDone)
             Text("This chore no longer exists.")
         }
-        else -> ChoreForm(vm, existing, restoredDraft, myUid, onDone)
+        else -> MaterialTheme(
+            colorScheme = if (LocalHavenDark.current) MaterialTheme.colorScheme.copy(
+                primary = Color(0xFFE9C4A4),
+                onPrimary = Color(0xFF432C22),
+                primaryContainer = Color(0xFF503A2E),
+                onPrimaryContainer = Color(0xFFF6E6D6),
+                secondaryContainer = Color(0xFF503A2E),
+                onSecondaryContainer = Color(0xFFF6E6D6)
+            ) else MaterialTheme.colorScheme.copy(
+                primary = Color(0xFF79553E),
+                onPrimary = Color.White,
+                primaryContainer = ApricotSoft,
+                onPrimaryContainer = Color(0xFF432C22),
+                secondaryContainer = ApricotSoft,
+                onSecondaryContainer = Color(0xFF432C22),
+                surface = Color.White,
+                surfaceVariant = ApricotSoft,
+                surfaceContainerLowest = Color.White,
+                surfaceContainerLow = Color.White,
+                onSurface = Color(0xFF34251F),
+                onSurfaceVariant = Color(0xFF593C2B),
+                outline = Color(0xFFB7A393),
+                outlineVariant = Color(0xFFE8DDD2)
+            )
+        ) {
+            ChoreForm(vm, existing, restoredDraft, myUid, onDone)
+        }
     }
 }
 
@@ -176,12 +217,12 @@ private fun ChoreForm(
     // Keep the Save action accessible while the form scrolls or the keyboard is open.
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    PageHeader(if (isAdd) "Add chore" else "Edit chore", onBack = onDone)
+                    PageHeader(if (isAdd) "ADD CHORE" else "EDIT CHORE", onBack = onDone)
                 }
                 if (isAdd) {
                     TextButton(onClick = {
@@ -472,6 +513,10 @@ private fun ChoreForm(
                         )
                     },
                     enabled = !saving,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AdaptiveColors.button,
+                        contentColor = AdaptiveColors.buttonText
+                    ),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) { Text(if (saving) "Saving..." else if (isAdd) "Save chore" else "Save changes") }
             }
@@ -481,9 +526,25 @@ private fun ChoreForm(
 
 @Composable
 private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        content()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = AdaptiveColors.card,
+        shadowElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.5.sp,
+                color = AdaptiveColors.ink
+            )
+            content()
+        }
     }
 }
 
@@ -492,7 +553,13 @@ private fun FieldLabel(
     text: String,
     color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.8.sp,
+        color = color
+    )
 }
 
 @Composable
