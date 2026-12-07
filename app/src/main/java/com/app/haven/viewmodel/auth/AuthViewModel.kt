@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.haven.actions.UserActions
 import com.app.haven.actions.friendlyMessage
+import com.app.haven.domain.isAllowedEmail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +21,7 @@ class AuthViewModel(private val users: UserActions = UserActions()) : ViewModel(
     fun signUp(username: String, email: String, password: String, onSuccess: () -> Unit) {
         val problem = when {
             username.isBlank() -> "Enter a username"
-            !email.contains("@") -> "Enter a valid email"
+            !isAllowedEmail(email) -> "Use a @gmail.com or @bu.edu email"
             password.length < 6 -> "Password must be at least 6 characters"
             else -> null
         }

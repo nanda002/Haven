@@ -18,6 +18,7 @@ import com.app.haven.domain.InputLimits
 import com.app.haven.view.common.LimitedTextField
 import com.app.haven.viewmodel.auth.AuthViewModel
 import androidx.compose.ui.unit.sp
+import com.app.haven.domain.isAllowedEmail
 
 private val Navy = HavenBlue
 
@@ -58,6 +59,9 @@ fun AuthScreen(
             }
             LimitedTextField(
                 value = email,
+                error = if (isSignUp && email.contains("@") &&
+                    email.substringAfter("@").isNotEmpty() && !isAllowedEmail(email))
+                "Enter a valid @gmail.com or @bu.edu emai" else null,
                 onValueChange = { email = it.trim() },
                 maxLength = InputLimits.EMAIL,
                 label = "Email",
