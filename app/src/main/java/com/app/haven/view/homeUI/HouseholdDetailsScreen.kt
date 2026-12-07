@@ -1,5 +1,7 @@
 package com.app.haven.view.homeUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -251,7 +253,7 @@ private fun MembersSection(
             Text(
                 "MEMBERS (${members.size})",
                 style = MaterialTheme.typography.titleMedium,
-                color = HavenBlue,
+                color = AdaptiveColors.ink,
                 modifier = Modifier.weight(1f)
             )
 
@@ -259,8 +261,8 @@ private fun MembersSection(
                 onClick = { managingMembers = !managingMembers },
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (managingMembers) HavenBlue else PowderBlue,
-                    contentColor = if (managingMembers) Color.White else HavenBlue
+                    containerColor = if (managingMembers) AdaptiveColors.button else AdaptiveColors.ledger,
+                    contentColor = if (managingMembers) AdaptiveColors.buttonText else AdaptiveColors.ink
                 )
             ) {
                 Text(if (managingMembers) "Done" else "Manage members")
@@ -272,7 +274,7 @@ private fun MembersSection(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = AdaptiveColors.card,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(Modifier.padding(12.dp)) {
@@ -308,7 +310,7 @@ private fun MembersSection(
                                 else Icons.Default.KeyboardArrowDown,
                                 contentDescription = if (expanded)
                                     "Hide details" else "Show details",
-                                tint = HavenBlue
+                                tint = AdaptiveColors.ink
                             )
                         }
                     }
@@ -317,14 +319,14 @@ private fun MembersSection(
                         Column(
                             Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFF1F5FA))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 "JOINED HOUSEHOLD",
                                 fontSize = 11.sp,
-                                color = HavenBlue,
+                                color = AdaptiveColors.ink,
                                 letterSpacing = 1.sp
                             )
                             Text(
@@ -339,15 +341,15 @@ private fun MembersSection(
                             Text(
                                 "STATUS",
                                 fontSize = 11.sp,
-                                color = HavenBlue,
+                                color = AdaptiveColors.ink,
                                 letterSpacing = 1.sp
                             )
                             Text(
                                 if (m.vacation) "On vacation"
                                 else "Active member",
                                 color = if (m.vacation)
-                                    Color(0xFF79553E)
-                                else Color(0xFF49624E)
+                                    AdaptiveColors.brownText
+                                else AdaptiveColors.sageInk
                             )
                         }
                     }

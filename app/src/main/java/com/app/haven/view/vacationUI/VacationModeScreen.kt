@@ -1,5 +1,7 @@
 package com.app.haven.view.vacationUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
 import com.app.haven.ui.theme.FrostedGlassBackground
 
 // Vacation mode screen: shows whether it is on, switching on opens the setup screen, switching off ends it
@@ -37,31 +39,31 @@ fun VacationModeScreen(
     val vacation by vm.vacation.collectAsStateWithLifecycle()
     val error by vm.vacationError.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize().background(FrostedGlassBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PageHeader("VACATION MODE", onBack = onClose)
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = ApricotSoft
+            color = AdaptiveColors.chores
         ) {
             Column(
                 Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("☀", fontSize = 42.sp, color = Color(0xFF79553E))
+                Text("☀", fontSize = 42.sp, color = AdaptiveColors.brownText)
                 Text(
                     if (vacation.on) "Enjoy your break!"
                     else "Taking a little break?",
                     fontFamily = FontFamily.Serif,
                     fontSize = 24.sp,
-                    color = HavenBlue,
+                    color = AdaptiveColors.ink,
                     textAlign = TextAlign.Center
                 )
                 Text(
                     "Enjoy your time away while keeping your household organized.",
-                    color = Color(0xFF593C2B),
+                    color = AdaptiveColors.brownText,
                     textAlign = TextAlign.Center
                 )
             }
@@ -81,7 +83,7 @@ private fun VacationModeSection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White
+        color = AdaptiveColors.card
     ) {
         Column(
             Modifier.padding(20.dp),
@@ -89,7 +91,7 @@ private fun VacationModeSection(
         ) {
             Text(
                 "VACATION STATUS",
-                color = HavenBlue,
+                color = AdaptiveColors.ink,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.sp
             )

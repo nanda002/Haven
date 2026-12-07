@@ -25,12 +25,13 @@ fun HomeContributionCard(
     state: HomeContributionState,
     myUid: String
 ) {
+    val ringLine = DashboardColors.Line
     val colors = listOf(
         DashboardColors.CategoryRent,
         DashboardColors.CategoryUtilities,
         SageMuted,
         DashboardColors.CategoryGroceries,
-        DashboardColors.FrameEnd,
+        if (LocalHavenDark.current) DashboardColors.CategoryOther else DashboardColors.FrameEnd,
         DashboardColors.SlateSoft
     )
 
@@ -97,7 +98,7 @@ fun HomeContributionCard(
                                     val inset = stroke / 2
 
                                     drawCircle(
-                                        color = DashboardColors.Line,
+                                        color = ringLine,
                                         radius = (size.minDimension - stroke) / 2,
                                         style = Stroke(stroke)
                                     )

@@ -1,5 +1,9 @@
 package com.app.haven.view.choreUI
 
+import com.app.haven.ui.theme.LocalHavenDark
+
+import com.app.haven.ui.theme.AdaptiveColors
+
 import com.app.haven.ui.theme.FrostedGlassBackground
 
 import androidx.compose.foundation.layout.*
@@ -68,7 +72,14 @@ fun AddChoreScreen(
             Text("This chore no longer exists.")
         }
         else -> MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(
+            colorScheme = if (LocalHavenDark.current) MaterialTheme.colorScheme.copy(
+                primary = Color(0xFFE9C4A4),
+                onPrimary = Color(0xFF432C22),
+                primaryContainer = Color(0xFF503A2E),
+                onPrimaryContainer = Color(0xFFF6E6D6),
+                secondaryContainer = Color(0xFF503A2E),
+                onSecondaryContainer = Color(0xFFF6E6D6)
+            ) else MaterialTheme.colorScheme.copy(
                 primary = Color(0xFF79553E),
                 onPrimary = Color.White,
                 primaryContainer = ApricotSoft,
@@ -204,7 +215,7 @@ private fun ChoreForm(
     }
 
     // Keep the Save action accessible while the form scrolls or the keyboard is open.
-    Column(Modifier.fillMaxSize().background(FrostedGlassBackground).imePadding()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -503,8 +514,8 @@ private fun ChoreForm(
                     },
                     enabled = !saving,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = HavenBlue,
-                        contentColor = Color.White
+                        containerColor = AdaptiveColors.button,
+                        contentColor = AdaptiveColors.buttonText
                     ),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) { Text(if (saving) "Saving..." else if (isAdd) "Save chore" else "Save changes") }
@@ -518,7 +529,7 @@ private fun FormSection(title: String, content: @Composable ColumnScope.() -> Un
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = AdaptiveColors.card,
         shadowElevation = 1.dp
     ) {
         Column(
@@ -530,7 +541,7 @@ private fun FormSection(title: String, content: @Composable ColumnScope.() -> Un
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.5.sp,
-                color = HavenBlue
+                color = AdaptiveColors.ink
             )
             content()
         }

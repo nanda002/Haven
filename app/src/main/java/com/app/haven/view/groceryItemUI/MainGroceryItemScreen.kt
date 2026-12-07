@@ -202,7 +202,7 @@ fun MainGroceryItemScreen(
     )
 
     Column(
-        Modifier.fillMaxSize().background(FrostedGlassBackground)
+        Modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
@@ -220,7 +220,7 @@ fun MainGroceryItemScreen(
             OutlinedButton(
                 onClick = onShowBought,
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = SageSoft,
+                    containerColor = AdaptiveColors.groceries,
                     contentColor = AdaptiveColors.ink
                 )
             ) {
@@ -260,10 +260,10 @@ fun MainGroceryItemScreen(
                 enabled = text.isNotBlank(),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = HavenBlue,
-                    contentColor = Color.White,
-                    disabledContainerColor = HavenBlue.copy(alpha = 0.3f),
-                    disabledContentColor = Color.White
+                    containerColor = AdaptiveColors.button,
+                    contentColor = AdaptiveColors.buttonText,
+                    disabledContainerColor = AdaptiveColors.button.copy(alpha = 0.3f),
+                    disabledContentColor = AdaptiveColors.buttonText
                 )
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add item")
@@ -324,7 +324,7 @@ fun MainGroceryItemScreen(
                     item {
                         GrocerySectionCard(
                             title = "To Buy",
-                            color = Color.White
+                            color = AdaptiveColors.card
                         ) {
                             if (toBuy.isEmpty()) {
                                 Text(
@@ -347,7 +347,7 @@ fun MainGroceryItemScreen(
                         item {
                             GrocerySectionCard(
                                 title = "Bought",
-                                color = SageGreen
+                                color = AdaptiveColors.groceries
                             ) {
                                 bought.forEach { item ->
                                     key(item.id) {
@@ -465,12 +465,12 @@ fun GroceryRow(
             Text(
                 item.description,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (item.bought) SageInk else HavenBlue,
+                color = if (item.bought) AdaptiveColors.sageInk else AdaptiveColors.ink,
                 textDecoration = if (item.bought) TextDecoration.LineThrough else null
             )
             if (item.note.isNotBlank()) {
                 Surface(
-                    color = SageSoft,
+                    color = AdaptiveColors.groceries,
                     shape = RoundedCornerShape(6.dp),
                     modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
                 ) {
@@ -482,13 +482,13 @@ fun GroceryRow(
                             Icons.AutoMirrored.Filled.Notes,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = SageInk
+                            tint = AdaptiveColors.sageInk
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             item.note,
                             style = MaterialTheme.typography.bodySmall,
-                            color = SageInk
+                            color = AdaptiveColors.sageInk
                         )
                     }
                 }
@@ -519,7 +519,7 @@ private fun AddToExpenseBar(
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         shape = MaterialTheme.shapes.medium,
-        color = SageGreen,
+        color = AdaptiveColors.groceries,
         tonalElevation = 3.dp,
         shadowElevation = 3.dp
     ) {

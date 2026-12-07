@@ -9,8 +9,8 @@ val FrostedGlassBackground: Brush
         colors = if (LocalHavenDark.current) {
             listOf(
                 Color(0xFF101827),
-                Color(0xFF152747),
-                Color(0xFF1B2C45),
+                Color(0xFF0C1422),
+                Color(0xFF080E19),
                 Color(0xFF101827)
             )
         } else {

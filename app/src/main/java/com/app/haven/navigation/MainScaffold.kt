@@ -1,4 +1,10 @@
 package com.app.haven.navigation
+import com.app.haven.viewmodel.vacation.VacationSetupViewModel
+import com.app.haven.viewmodel.common.profile.ProfileViewModel
+import androidx.compose.foundation.Canvas
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+import com.app.haven.ui.theme.AdaptiveColors
 
 import com.app.haven.view.vacationUI.VacationSetupScreen
 import com.app.haven.view.vacationUI.VacationModeScreen
@@ -78,6 +84,17 @@ fun MainScaffold(
         value = runCatching { UserActions().loadUser() }
     }
 
+    val vacationProfile: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
+    val vacationState by vacationProfile.vacation.collectAsStateWithLifecycle()
+    val vacationUser = userResult?.getOrNull()
+    val vacationHousehold = vacationUser?.householdId
+    val vacationSetup = if (vacationUser != null && vacationHousehold != null) {
+        viewModel<VacationSetupViewModel>(
+            key = "vacation:${vacationHousehold}:${vacationUser.uid}",
+            factory = VacationSetupViewModel.factory(vacationHousehold, vacationUser.uid)
+        )
+    } else null
+
     // same behavior as tapping a bottom-bar tab (keeps tab highlight)
     // tabs always open at their main screen, so e.g. a half-filled Add expense form isn't brought back
     // when returning to the Ledger (unsaved form text is still kept as a draft)
@@ -103,7 +120,9 @@ fun MainScaffold(
         onTargetHandled()
     }
 
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
+        containerColor = Color.Transparent,
         bottomBar = {
             NavigationBar {
                 tabs.forEach { tab ->
@@ -117,9 +136,9 @@ fun MainScaffold(
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label) },
                         colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = HavenBlue,
-                            selectedIconColor = Color.White,
-                            selectedTextColor = HavenBlue
+                            indicatorColor = AdaptiveColors.button,
+                            selectedIconColor = AdaptiveColors.buttonText,
+                            selectedTextColor = AdaptiveColors.ink
                         ),
                     )
                 }
@@ -130,7 +149,7 @@ fun MainScaffold(
             // chores a roommate wants to hand over, and my offers that were declined
             userResult?.getOrNull()?.let { user ->
                 user.householdId?.let { householdId ->
-                    TransferNotices(householdId, user.uid, onChooseAnother = { nav.navigate("vacation") })
+                    TransferNotices(householdId, user.uid, onChooseAnother = { nav.navigate("vacation_mode") { launchSingleTop = true } })
                 }
             }
             NavHost(nav, startDestination = "home", modifier = Modifier.weight(1f)) {
@@ -212,21 +231,20 @@ fun MainScaffold(
                 composable("settings") {
                     SettingsScreen(onClose = { nav.popBackStack() }) }
                 // opened from "Vacation mode" in the Home menu: on/off switch
-                composable("vacation_mode") {
-                    VacationModeScreen(
-                        onClose = { nav.popBackStack() },
-                        onOpenVacationSetup = { nav.navigate("vacation") }
-                    )
-                }
-                // opened from the Vacation mode switch (and from "choose another" on a declined hand-over)
-                composable("vacation") {
-                    WithHousehold(userResult) { householdId, myUid ->
-                        VacationSetupScreen(
-                            householdId, myUid,
-                            onClose = { nav.popBackStack() },
-                            onOpenChores = { goToTab("chores_tab") },
-                            onActivated = { nav.popBackStack() }
-                        )
+                listOf("vacation_mode", "vacation").forEach { route ->
+                    composable(route) {
+                        WithHousehold(userResult) { householdId, myUid ->
+                            vacationSetup?.let { setup ->
+                                VacationSetupScreen(
+                                    householdId, myUid,
+                                    onClose = { nav.popBackStack() },
+                                    onOpenChores = { goToTab("chores_tab") },
+                                    onActivated = {},
+                                    vm = setup,
+                                    profile = vacationProfile
+                                )
+                            }
+                        }
                     }
                 }
                 composable("household_details") {
@@ -326,6 +344,13 @@ fun MainScaffold(
             }
         }
     }
+        if (vacationState.on && currentDest?.route !in setOf("vacation", "vacation_mode")) {
+            Canvas(Modifier.matchParentSize()) {
+                drawRect(Color(0xFF101827).copy(alpha = 0.18f))
+            }
+        }
+    }
+
 }
 
 // Shows a spinner while the user loads, an error if it failed, otherwise the content with the ids

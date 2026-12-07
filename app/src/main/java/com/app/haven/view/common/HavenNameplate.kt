@@ -1,5 +1,7 @@
 package com.app.haven.view.common
 
+import com.app.haven.ui.theme.AdaptiveColors
+
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +49,7 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) 
             .padding(horizontal = 8.dp, vertical = lerp(10.dp, 6.dp, p))
     ) {
         IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
+            val menuColor = AdaptiveColors.ink
             Canvas(
                 modifier = Modifier
                     .size(26.dp)
@@ -58,7 +61,7 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) 
                     val y = size.height * (0.25f + index * 0.25f)
 
                     drawLine(
-                        color = HavenBlue,
+                        color = menuColor,
                         start = Offset(stroke / 2, y),
                         end = Offset(size.width * length, y),
                         strokeWidth = stroke,

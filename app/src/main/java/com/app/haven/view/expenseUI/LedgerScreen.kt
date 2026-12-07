@@ -95,12 +95,12 @@ fun LedgerScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),   // outer MainScaffold already handles insets
-        containerColor = OffWhite,       // pastel blue behind the white cards
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             // white with a black + so it pops off the blue background
-            FloatingActionButton(onAddExpense, containerColor = HavenBlue, contentColor = Color.White) {
+            FloatingActionButton(onAddExpense, containerColor = AdaptiveColors.button, contentColor = AdaptiveColors.buttonText) {
                 Icon(Icons.Default.Add, contentDescription = "Add expense")
             }
         }
@@ -219,15 +219,15 @@ fun LedgerScreen(
                                 shape = RoundedCornerShape(50),
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = AdaptiveColors.card,
-                                    selectedContainerColor = PowderBlue,
-                                    labelColor = HavenBlue,
-                                    selectedLabelColor = HavenBlue
+                                    selectedContainerColor = AdaptiveColors.ledger,
+                                    labelColor = AdaptiveColors.ink,
+                                    selectedLabelColor = AdaptiveColors.ink
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
                                     selected = s.onlyMine,
-                                    borderColor = Hairline,
-                                    selectedBorderColor = PowderBlue
+                                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                    selectedBorderColor = AdaptiveColors.ledger
                                 )
                             )
                         }
@@ -241,7 +241,7 @@ fun LedgerScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(FrostedGlassBackground)
+                                    
                                     .padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
@@ -334,15 +334,15 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
         shape = RoundedCornerShape(50),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = AdaptiveColors.card,
-            selectedContainerColor = HavenBlue,
-            labelColor = HavenBlue,
-            selectedLabelColor = Color.White
+            selectedContainerColor = AdaptiveColors.button,
+            labelColor = AdaptiveColors.ink,
+            selectedLabelColor = AdaptiveColors.buttonText
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = Hairline,
-            selectedBorderColor = HavenBlue,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = AdaptiveColors.button,
             borderWidth = 1.dp,
             selectedBorderWidth = 1.dp
         )

@@ -41,7 +41,7 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (isSignUp) "Create your account" else "Log in",
+                if (isSignUp) "CREATE AN ACCOUNT" else "LOG IN",
                 style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 2.sp)
             )
             Spacer(Modifier.height(20.dp))

@@ -63,6 +63,7 @@ fun HomeExpenseStatsCard(state: HomeExpenseStatsState, onClick: () -> Unit = {})
     }
 }
 
+@Composable
 private fun categoryColor(category: ExpenseCategory): Color = when (category) {
     ExpenseCategory.RENT -> DashboardColors.CategoryRent
     ExpenseCategory.UTILITIES -> DashboardColors.CategoryUtilities
@@ -75,13 +76,20 @@ private fun ExpenseCategory.label() = name.lowercase().replaceFirstChar { it.upp
 @Composable
 private fun Ring(byCategory: Map<ExpenseCategory, Long>, total: Long) {
     val slices = byCategory.filterValues { it > 0 }
+    val emptyRing = DashboardColors.SlateSoft
+    val colors = mapOf(
+        ExpenseCategory.RENT to DashboardColors.CategoryRent,
+        ExpenseCategory.UTILITIES to DashboardColors.CategoryUtilities,
+        ExpenseCategory.GROCERIES to DashboardColors.CategoryGroceries,
+        ExpenseCategory.OTHER to DashboardColors.CategoryOther
+    )
     Canvas(Modifier.size(110.dp)) {
         val strokeWidth = 14.dp.toPx()
         val inset = strokeWidth / 2
         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
         if (total <= 0L) {
             drawArc(
-                DashboardColors.SlateSoft, 0f, 360f, false,
+                emptyRing, 0f, 360f, false,
                 Offset(inset, inset), arcSize, style = Stroke(strokeWidth)
             )
         } else {
@@ -89,7 +97,7 @@ private fun Ring(byCategory: Map<ExpenseCategory, Long>, total: Long) {
             slices.forEach { (category, cents) ->
                 val sweep = cents.toFloat() / total * 360f
                 drawArc(
-                    categoryColor(category), start, sweep, false,
+                    colors.getValue(category), start, sweep, false,
                     Offset(inset, inset), arcSize, style = Stroke(strokeWidth)
                 )
                 start += sweep

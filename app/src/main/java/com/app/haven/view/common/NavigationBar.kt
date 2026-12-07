@@ -1,4 +1,6 @@
 package com.app.haven.view.common
+
+import com.app.haven.ui.theme.AdaptiveColors
 import com.app.haven.ui.theme.HavenBlue
 
 import androidx.compose.foundation.layout.*
@@ -20,9 +22,12 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.Logout
 
-private val Navy = HavenBlue
-private val SelectedBg = Color(0xFFD3E4FA)
-private val Grey = Color(0xFF6B7280)
+private val Navy: Color
+    @Composable get() = AdaptiveColors.ink
+private val SelectedBg: Color
+    @Composable get() = AdaptiveColors.ledger
+private val Grey: Color
+    @Composable get() = AdaptiveColors.muted
 
 @Composable
 fun DrawerContent(
@@ -36,7 +41,7 @@ fun DrawerContent(
     onLogout: () -> Unit
 ) {
     ModalDrawerSheet(
-        drawerContainerColor = Color.White,   // set in the theme file
+        drawerContainerColor = AdaptiveColors.card,   // set in the theme file
         drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
     ) {
         Row(

@@ -232,6 +232,6 @@ internal fun DashboardSectionTitle(
         fontSize = 14.sp,
         letterSpacing = 2.sp,
         fontWeight = FontWeight.SemiBold,
-        color = com.app.haven.ui.theme.HavenBlue
+        color = DashboardColors.Slate
     )
 }

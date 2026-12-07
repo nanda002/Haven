@@ -52,13 +52,13 @@ class VacationSetupViewModel(
     // Live household members (one Firestore listener for the whole screen).
     private val members: StateFlow<List<Member>> = households.observeMembers(householdId)
         .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Who a chore can be offered to: still here, not on vacation, and not me. Sorted by name so the
     // round-robin order is stable.
     val roommates: StateFlow<List<Member>> = members
         .map { list -> list.filter { it.active && !it.vacation && it.uid != myUid }.sortedBy { it.displayName.lowercase() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // The chores that still hold vacation back. Built from the live chores collection, so it updates by
     // itself as chores are finished or accepted by someone else; it is never fetched again to refresh.
@@ -66,20 +66,20 @@ class VacationSetupViewModel(
     val pending: StateFlow<List<Chore>?> = chores.getChores(householdId, myUid)
         .map<List<Chore>, List<Chore>?> { pendingForVacation(it, myUid) }
         .catch { emit(null) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // Every offer I sent (waiting, declined or accepted). Accepted ones are kept so that a chore that was
     // just taken over is never offered to someone else in the moment before the chore list catches up.
     val offers: StateFlow<List<ChoreTransferRequest>> = transfers.observeTransfers(householdId, myUid)
         .map { list -> list.filter { it.fromUid == myUid } }
         .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Ids of chores that every eligible roommate has declined. They stay with me and block vacation.
     val exhausted: StateFlow<Set<String>> = combine(pending, offers, roommates) { list, sent, mates ->
         val uids = mates.map { it.uid }
         list.orEmpty().filter { offersExhausted(uids, sent, it) }.map { it.id }.toSet()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
 
     private val _busy = MutableStateFlow(false)
@@ -103,8 +103,8 @@ class VacationSetupViewModel(
     init {
         // Whenever an answer comes in (or the roommate list changes), hand out whatever can be handed out.
         viewModelScope.launch {
-            combine(offers, roommates) { _, _ -> Unit }.collect {
-                if (distributing) offerPendingChores()
+            combine(offers, roommates, pending) { _, _, _ -> Unit }.collect {
+                if (distributing && members.value.any { it.uid == myUid && !it.vacation }) offerPendingChores()
             }
         }
     }
@@ -112,6 +112,17 @@ class VacationSetupViewModel(
     // Starts the hand-over: offers every pending chore to a roommate (round-robin) and switches on the
     // automatic follow-up offers after a decline. Sending only records offers; each chore stays with me
     // until a roommate accepts.
+    fun resumeRequests() {
+        if (distributing || _busy.value) return
+        val list = pending.value ?: return
+        if (list.none { chore -> offers.value.any {
+                it.choreId == chore.id && it.dueEpochDay == chore.dueEpochDay &&
+                    it.status == TransferStatus.DECLINED
+            } }) return
+        distributing = true
+        viewModelScope.launch { offerPendingChores() }
+    }
+
     fun sendRequests() {
         if (_busy.value || pending.value == null) return
         viewModelScope.launch {
@@ -132,7 +143,13 @@ class VacationSetupViewModel(
 
         list.forEachIndexed { index, chore ->
             // an offer for this chore is already waiting for an answer: don't send a second one
-            if (offerFor(offers.value, chore)?.status == TransferStatus.PENDING) return@forEachIndexed
+            if (offers.value.any {
+                    it.choreId == chore.id && it.dueEpochDay == chore.dueEpochDay &&
+                        it.status in setOf(TransferStatus.PENDING, TransferStatus.ACCEPTED)
+                }) return@forEachIndexed
+            if (sentIds.any { sent -> candidateUids.any { uid ->
+                    sent == transferId(chore.id, chore.dueEpochDay, uid)
+                } && offers.value.none { it.id == sent } }) return@forEachIndexed
 
             val toUid = nextRecipientUid(candidateUids, offers.value, chore, index) ?: return@forEachIndexed
             val to = roommates.value.firstOrNull { it.uid == toUid } ?: return@forEachIndexed
@@ -176,11 +193,10 @@ class VacationSetupViewModel(
                 _busy.value = false
                 return@launch
             }
-            distributing = false
             // Counted from tomorrow, so the chores finished today to clear the list still count as contribution.
             // The member record says "on vacation" straight away, so no new automatic chores are given to them.
             runCatching { households.startVacation(householdId, today = todayEpochDay() + 1) }
-                .onSuccess { onDone() }
+                .onSuccess { distributing = false; onDone() }
                 .onFailure { _error.value = it.friendlyMessage() }
             _busy.value = false
         }

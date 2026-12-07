@@ -1,29 +1,32 @@
 package com.app.haven.view.vacationUI
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.haven.domain.chore.Chore
 import com.app.haven.domain.chore.ChoreTransferRequest
 import com.app.haven.domain.chore.TransferStatus
-import com.app.haven.domain.chore.formatEpochDay
 import com.app.haven.domain.chore.offerFor
-import com.app.haven.domain.chore.vacationBlockedMessage
+import com.app.haven.ui.theme.LocalHavenDark
+import com.app.haven.viewmodel.common.profile.ProfileViewModel
 import com.app.haven.viewmodel.vacation.VacationSetupViewModel
 
-// Opened when someone switches Vacation Mode on. Every open shared chore has to be finished or accepted
-// by a roommate first. Pressing "Hand over my chores" offers each chore to a roommate automatically;
-// a decline moves the chore to the next roommate.
 @Composable
 fun VacationSetupScreen(
     householdId: String,
@@ -31,7 +34,8 @@ fun VacationSetupScreen(
     onClose: () -> Unit,
     onOpenChores: () -> Unit,
     onActivated: () -> Unit,
-    vm: VacationSetupViewModel = viewModel(factory = VacationSetupViewModel.factory(householdId, myUid))
+    vm: VacationSetupViewModel = viewModel(factory = VacationSetupViewModel.factory(householdId, myUid)),
+    profile: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
     val pending by vm.pending.collectAsStateWithLifecycle()
     val offers by vm.offers.collectAsStateWithLifecycle()
@@ -39,150 +43,156 @@ fun VacationSetupScreen(
     val exhausted by vm.exhausted.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val vacation by profile.vacation.collectAsStateWithLifecycle()
+    val vacationError by profile.vacationError.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-
-    LaunchedEffect(error) {
-        error?.let {
-            snackbar.showSnackbar(it)
-            vm.onErrorShown()
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("vacation_journey", 0) }
+    val key = "${householdId}:${myUid}"
+    var since by remember(key) { mutableStateOf(prefs.getLong(key, 0L)) }
+    var wasActive by remember(key) { mutableStateOf(vacation.on) }
+    LaunchedEffect(vacation.on) {
+        if (wasActive && !vacation.on) {
+            since = 0L
+            prefs.edit().remove(key).apply()
         }
+        wasActive = vacation.on
     }
-
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClose) { Icon(Icons.Default.Close, contentDescription = "Close") }
-                Text("Vacation Mode", style = MaterialTheme.typography.headlineSmall)
-            }
-
-            val list = pending
-            if (list == null) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+    LaunchedEffect(error) { error?.let { vm.onErrorShown(); snackbar.showSnackbar(it) } }
+    LaunchedEffect(vacationError) { vacationError?.let { snackbar.showSnackbar(it) } }
+    val open = pending.orEmpty()
+    val journey = offers.filter { request ->
+        (since > 0L && (request.createdAtMillis ?: Long.MAX_VALUE) >= since) ||
+            open.any { it.id == request.choreId && it.dueEpochDay == request.dueEpochDay }
+    }.sortedBy { it.createdAtMillis ?: Long.MAX_VALUE }
+    LaunchedEffect(pending, offers, vacation.on, since) {
+        if (!vacation.on && since > 0L) vm.resumeRequests()
+    }
+    val dark = LocalHavenDark.current
+    val warm = if (dark) Color(0xFF503A2E) else Color(0xFFF6E6D6)
+    val warmInk = if (dark) Color(0xFFE9C4A4) else Color(0xFF79553E)
+    val card = MaterialTheme.colorScheme.surfaceContainerLowest
+    val canSend = !busy && roommates.isNotEmpty() && open.any {
+        it.id !in exhausted && offerFor(offers, it)?.status != TransferStatus.PENDING
+    }
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            Column(Modifier.fillMaxWidth().padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!vacation.on && open.isNotEmpty()) {
+                    TextButton(onClick = onOpenChores) { Text("Finish chores myself") }
                 }
-            } else {
-                LazyColumn(
-                    Modifier.weight(1f),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Text(
-                            "Before you go, every open household chore has to be finished or handed over. " +
-                                    "A hand-over only counts once a roommate accepts it. If one declines, " +
-                                    "the chore is offered to the next roommate.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (list.isEmpty()) {
-                        item {
-                            Text(
-                                "You have no open household chores. You are ready to go.",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    } else {
-                        items(list, key = { it.id }) { chore ->
-                            PendingChoreCard(
-                                chore = chore,
-                                offer = offerFor(offers, chore),
-                                noRoommates = roommates.isEmpty(),
-                                allDeclined = chore.id in exhausted
-                            )
-                        }
-                    }
+                Button(
+                    onClick = { if (vacation.on) profile.endVacation() else vm.startVacation(onActivated) },
+                    enabled = !busy && (vacation.on || pending?.isEmpty() == true),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) { Text(if (vacation.on) "End Vacation Mode" else "Start Vacation Mode") }
+                if (!vacation.on && open.isNotEmpty()) {
+                    Text("Available once your chores are sorted.", style = MaterialTheme.typography.bodySmall)
                 }
-
-                // chores that have never been offered to anyone yet
-                val handOverCount = if (roommates.isEmpty()) 0 else list.count { offerFor(offers, it) == null }
-                BottomBar(
-                    pendingCount = list.size,
-                    handOverCount = handOverCount,
-                    busy = busy,
-                    onHandOver = vm::sendRequests,
-                    onStart = { vm.startVacation(onActivated) },
-                    onOpenChores = onOpenChores
-                )
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close") }
+                    Text("VACATION", fontFamily = FontFamily.Serif, fontSize = 28.sp, letterSpacing = 4.sp)
+                }
+            }
+            item {
+                Surface(color = warm, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("☀", fontSize = 44.sp, color = warmInk)
+                        Text(if (vacation.on) "Enjoy your break!" else "Taking a little break?",
+                            fontFamily = FontFamily.Serif, fontSize = 25.sp, color = warmInk)
+                        Text(if (vacation.on) "Vacation Mode is active." else "A little time away, a little peace of mind.", color = warmInk)
+                    }
+                }
+            }
+            if (!vacation.on) item {
+                Surface(color = card, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Open household chores", fontWeight = FontWeight.SemiBold)
+                                Text(if (pending == null) "Loading…" else "${open.size} remaining", style = MaterialTheme.typography.bodySmall)
+                            }
+                            FilledIconButton(enabled = canSend, onClick = {
+                                if (since == 0L) {
+                                    since = System.currentTimeMillis()
+                                    prefs.edit().putLong(key, since).apply()
+                                }
+                                vm.sendRequests()
+                            }) { Icon(Icons.Default.Send, "Hand over chores") }
+                        }
+                        if (pending == null) CircularProgressIndicator()
+                        else if (open.isEmpty()) Text("All sorted! You're ready to go.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        open.forEach { chore ->
+                            HorizontalDivider()
+                            Text(chore.title, fontWeight = FontWeight.Medium)
+                            val offer = offerFor(offers, chore)
+                            Text(when {
+                                chore.id in exhausted -> "No eligible roommate left — finish this chore yourself."
+                                offer?.status == TransferStatus.PENDING -> "Requested to ${offer.toName}"
+                                offer?.status == TransferStatus.DECLINED -> "${offer.toName} declined — waiting for next offer"
+                                roommates.isEmpty() -> "No available roommates"
+                                else -> "Not handed over yet"
+                            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(TransferStatus.PENDING, TransferStatus.ACCEPTED, TransferStatus.DECLINED).forEach { status ->
+                        val (bg, ink) = vacationStatusColors(status, dark)
+                        Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = bg) {
+                            Column(Modifier.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(journey.count { it.status == status }.toString(), fontSize = 25.sp, color = ink)
+                                Text(when(status) { TransferStatus.ACCEPTED -> "Accepted"; TransferStatus.DECLINED -> "Declined"; else -> "Pending" }, color = ink, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            item { VacationJourneyCard(journey, dark) }
+        }
     }
 }
 
-// One open chore and where its hand-over stands right now.
-@Composable
-private fun PendingChoreCard(
-    chore: Chore,
-    offer: ChoreTransferRequest?,
-    noRoommates: Boolean,
-    allDeclined: Boolean
-) {
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(chore.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Due ${formatEpochDay(chore.dueEpochDay)} · Assigned to ${chore.assigneeName}",
-                style = MaterialTheme.typography.bodySmall
-            )
-            when {
-                offer?.status == TransferStatus.PENDING -> Text(
-                    "Waiting for ${offer.toName} to accept. It stays with you until they do.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                noRoommates -> Text(
-                    "No roommate is available to take it. Finish it yourself in Chores.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-                allDeclined -> Text(
-                    "Every roommate declined. It is still yours: finish it yourself in Chores.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-                offer?.status == TransferStatus.DECLINED -> Text(
-                    "${offer.toName} declined. Offering it to the next roommate.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-                else -> Text(
-                    "Not handed over yet.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-    }
+private fun vacationStatusColors(status: String, dark: Boolean): Pair<Color, Color> = when(status) {
+    TransferStatus.ACCEPTED -> if (dark) Color(0xFF304B40) to Color(0xFFC4DCC6) else Color(0xFFDFE9DE) to Color(0xFF49624E)
+    TransferStatus.DECLINED -> if (dark) Color(0xFF502B30) to Color(0xFFFFB4AB) else Color(0xFFF6E6E6) to Color(0xFF985C5C)
+    else -> if (dark) Color(0xFF503A2E) to Color(0xFFE9C4A4) else Color(0xFFF6E6D6) to Color(0xFF79553E)
 }
 
 @Composable
-private fun BottomBar(
-    pendingCount: Int,
-    handOverCount: Int,
-    busy: Boolean,
-    onHandOver: () -> Unit,
-    onStart: () -> Unit,
-    onOpenChores: () -> Unit
-) {
-    Surface(tonalElevation = 3.dp) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            vacationBlockedMessage(pendingCount)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall)
-            }
-            if (handOverCount > 0) {
-                Button(onHandOver, Modifier.fillMaxWidth(), enabled = !busy) {
-                    Text(if (handOverCount == 1) "Hand over 1 chore" else "Hand over $handOverCount chores")
+private fun VacationJourneyCard(journey: List<ChoreTransferRequest>, dark: Boolean) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("HANDOVER JOURNEY", letterSpacing = 2.sp, fontWeight = FontWeight.Medium)
+            if (journey.isEmpty()) Text("Your handover requests will appear here.", style = MaterialTheme.typography.bodySmall)
+            journey.forEachIndexed { index, request ->
+                val (bg, ink) = vacationStatusColors(request.status, dark)
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(32.dp).fillMaxHeight()) {
+                        Box(Modifier.size(32.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(when(request.status) { TransferStatus.ACCEPTED -> "✓"; TransferStatus.DECLINED -> "×"; else -> "…" }, color = ink, fontSize = 20.sp)
+                        }
+                        if (index < journey.lastIndex) Box(Modifier.weight(1f).width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    }
+                    Column(Modifier.weight(1f).padding(bottom = 12.dp)) {
+                        Text(when(request.status) {
+                            TransferStatus.ACCEPTED -> "${request.toName} accepted"
+                            TransferStatus.DECLINED -> "${request.toName} declined"
+                            else -> "Waiting for ${request.toName}"
+                        }, color = ink, fontWeight = FontWeight.Medium)
+                        Text(request.choreTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-            }
-            if (pendingCount > 0) {
-                TextButton(onOpenChores, Modifier.fillMaxWidth()) { Text("Finish chores myself in Chores") }
-            }
-            Button(onStart, Modifier.fillMaxWidth(), enabled = pendingCount == 0 && !busy) {
-                Text("Start Vacation Mode")
             }
         }
     }

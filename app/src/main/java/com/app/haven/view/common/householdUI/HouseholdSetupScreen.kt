@@ -86,7 +86,7 @@ fun HouseholdSetupScreen(
     } else {
         Column(
             Modifier.fillMaxSize()
-                .background(FrostedGlassBackground)
+                
                 .systemBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())

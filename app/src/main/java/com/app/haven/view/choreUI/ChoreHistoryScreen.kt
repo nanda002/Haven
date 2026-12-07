@@ -1,5 +1,7 @@
 package com.app.haven.view.choreUI
 
+import com.app.haven.ui.theme.AdaptiveColors
+
 import com.app.haven.ui.theme.FrostedGlassBackground
 
 import androidx.compose.foundation.layout.*
@@ -43,12 +45,12 @@ fun ChoreHistoryScreen(
     val state by vm.state.collectAsStateWithLifecycle()
 
     Column(
-        Modifier.fillMaxSize().background(FrostedGlassBackground)
+        Modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ApricotSoft)
+                .background(AdaptiveColors.chores)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -63,7 +65,7 @@ fun ChoreHistoryScreen(
                     Icon(
                         Icons.Default.ArrowBack,
                         contentDescription = "Back",
-                        tint = HavenBlue
+                        tint = AdaptiveColors.ink
                     )
                 }
 
@@ -80,7 +82,7 @@ fun ChoreHistoryScreen(
             Text(
                 "A little progress, every day.",
                 style = MaterialTheme.typography.bodySmall,
-                color = HavenBlue.copy(alpha = 0.65f)
+                color = AdaptiveColors.ink.copy(alpha = 0.65f)
             )
         }
         when (val s = state) {
@@ -106,7 +108,7 @@ fun ChoreHistoryScreen(
                                     Text(
                                         formatEpochDay(day),
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = HavenBlue,
+                                        color = AdaptiveColors.ink,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     HorizontalDivider(
@@ -129,10 +131,10 @@ private fun HistoryRow(c: ChoreCompletion) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = Color.White,
-            contentColor = HavenBlue
+            containerColor = AdaptiveColors.card,
+            contentColor = AdaptiveColors.ink
         ),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Hairline)
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -142,13 +144,13 @@ private fun HistoryRow(c: ChoreCompletion) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(ApricotSoft, CircleShape),
+                    .background(AdaptiveColors.chores, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.Check,
                     contentDescription = "Completed",
-                    tint = HavenBlue,
+                    tint = AdaptiveColors.ink,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -161,12 +163,12 @@ private fun HistoryRow(c: ChoreCompletion) {
                 c.choreTitle,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = HavenBlue
+                color = AdaptiveColors.ink
             )
             Text(
                 "Done by ${c.completedByName}",
                 style = MaterialTheme.typography.bodySmall,
-                color = HavenBlue.copy(alpha = 0.65f)
+                color = AdaptiveColors.ink.copy(alpha = 0.65f)
             )
             if (c.completedByUid != c.assignedToUid) {
                 Text("It was assigned to someone else, picked up when overdue",

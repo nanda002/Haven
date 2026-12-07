@@ -1,5 +1,7 @@
 package com.app.haven.view.homeUI
 
+import com.app.haven.ui.theme.LocalHavenDark
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +37,7 @@ fun HomeBalanceCard(state: HomeBalanceState, showGradient: Boolean = true, onCli
                     .fillMaxWidth()
                     .clip(frame)
                     .then(if (showGradient) Modifier.background(Brush.linearGradient(listOf(DashboardColors.FrameStart, DashboardColors.FrameEnd))) else Modifier)
-                    .then(if (showGradient) Modifier.border(1.dp, Color.White.copy(alpha = 0.7f), frame) else Modifier)
+                    .then(if (showGradient) Modifier.border(1.dp, (if (LocalHavenDark.current) DashboardColors.Line else Color.White).copy(alpha = 0.7f), frame) else Modifier)
                     .clickable(onClick = onClick)
                     .padding(if (showGradient) 12.dp else 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -60,7 +62,7 @@ private fun BalanceBox(label: String, amount: String, fill: Color, text: Color, 
         modifier
             .clip(shape)
             .background(fill)
-            .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
+            .border(1.dp, (if (LocalHavenDark.current) DashboardColors.Line else Color.White).copy(alpha = 0.55f), shape)
             .padding(horizontal = 18.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

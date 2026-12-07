@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object AdaptiveColors {
+    val sageInk: Color
+        @Composable get() = if (LocalHavenDark.current) Color(0xFFC4DCC6) else SageInk
+
 
     val ink: Color
         @Composable get() =

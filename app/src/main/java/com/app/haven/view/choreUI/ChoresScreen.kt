@@ -129,7 +129,7 @@ fun ChoresScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        containerColor = OffWhite,
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         snackbarHost = {
             Column {
@@ -140,8 +140,8 @@ fun ChoresScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onAddChore,
-                containerColor = HavenBlue,
-                contentColor = Color.White
+                containerColor = AdaptiveColors.button,
+                contentColor = AdaptiveColors.buttonText
             ) { Icon(Icons.Default.Add, contentDescription = "Add chore") }
         }
     ) { padding ->
@@ -164,7 +164,7 @@ fun ChoresScreen(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = OffWhite,
+                        containerColor = MaterialTheme.colorScheme.background,
                         contentColor = AdaptiveColors.ink
                     ),
                     elevation = ButtonDefaults.buttonElevation(
@@ -244,7 +244,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) HavenBlue else Color.Transparent)
+                    .background(if (isSelected) AdaptiveColors.button else Color.Transparent)
                     .selectable(selected = isSelected, onClick = { onSelect(option) }, role = Role.Tab)
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -253,7 +253,7 @@ private fun ChoreTabs(selected: ChoreTab, onSelect: (ChoreTab) -> Unit) {
                     option.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) Color.White else HavenBlue
+                    color = if (isSelected) AdaptiveColors.buttonText else AdaptiveColors.ink
                 )
             }
         }
@@ -292,14 +292,14 @@ private fun ChoreList(
                             fontWeight = FontWeight.SemiBold,
                             color = if (section == ChoreSection.OVERDUE ||
                                 section == ChoreSection.COMPLETED)
-                                Color(0xFF3D2920) else HavenBlue,
+                                AdaptiveColors.brownText else AdaptiveColors.ink,
                             modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
                         )
                         // one white rounded container per section, rows separated by thin dividers
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = if (section == ChoreSection.COMPLETED)
-                                ApricotSoft
+                                AdaptiveColors.chores
                             else MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -350,7 +350,7 @@ private fun ChoreItem(
     var expanded by rememberSaveable(chore.id) { mutableStateOf(false) }
     val category = ChoreCategory.fromKey(chore.category)
     val status = chore.status(today)
-    val muted = if (chore.done) Color(0xFF594236)
+    val muted = if (chore.done) AdaptiveColors.brownText
         else MaterialTheme.colorScheme.onSurfaceVariant
 
     // only dates that need to be read: how late it is, or which day it falls on
@@ -385,20 +385,20 @@ private fun ChoreItem(
                 Text(
                     chore.title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (chore.done) Color(0xFF3D2920) else HavenBlue,
+                    color = if (chore.done) AdaptiveColors.brownText else AdaptiveColors.ink,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     secondary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (orphaned) Color(0xFF593C2B) else muted
+                    color = if (orphaned) AdaptiveColors.brownText else muted
                 )
             }
             if (trailing != null) {
                 Text(
                     trailing,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (status == ChoreStatus.OVERDUE) Color(0xFF593C2B) else muted,
+                    color = if (status == ChoreStatus.OVERDUE) AdaptiveColors.brownText else muted,
                     modifier = if (status == ChoreStatus.OVERDUE) {
                         Modifier
                             .clip(RoundedCornerShape(8.dp))

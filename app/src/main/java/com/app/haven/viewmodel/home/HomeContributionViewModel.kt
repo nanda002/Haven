@@ -94,10 +94,20 @@ class HomeContributionViewModel(
 
         result
     }
+        .retryWhen { cause, attempt ->
+            if (cause is com.google.firebase.firestore.FirebaseFirestoreException &&
+                cause.code in setOf(
+                    com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE,
+                    com.google.firebase.firestore.FirebaseFirestoreException.Code.DEADLINE_EXCEEDED
+                ) && attempt < 5) {
+                kotlinx.coroutines.delay(1000L)
+                true
+            } else false
+        }
         .catch { emit(HomeContributionState.Error) }
         .stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
+            SharingStarted.Eagerly,
             HomeContributionState.Loading
         )
 

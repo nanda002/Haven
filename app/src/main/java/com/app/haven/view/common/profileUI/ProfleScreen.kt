@@ -1,5 +1,9 @@
 package com.app.haven.view.common.profileUI
 
+import com.app.haven.ui.theme.LocalHavenDark
+
+import com.app.haven.ui.theme.AdaptiveColors
+
 import com.app.haven.ui.theme.FrostedGlassBackground
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -162,14 +166,17 @@ private fun ProfileContent(
     onEdit: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().background(FrostedGlassBackground).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         //profile picture (or initials if there isn't one) + username
         Column(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(HavenBlue)
+                .background(
+        if (LocalHavenDark.current) Color(0xFF101C32)
+        else HavenBlue
+    )
                 .padding(vertical = 28.dp, horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -178,7 +185,7 @@ private fun ProfileContent(
                     .border(3.dp, Color.White, CircleShape)
                     .padding(5.dp)
                     .clip(CircleShape)
-                    .background(PowderBlue),
+                    .background(AdaptiveColors.ledger),
                 contentAlignment = Alignment.Center
             ) {
                 if (p.photoUrl != null) {
@@ -224,7 +231,9 @@ private fun ProfileContent(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color.White
+            color = if (LocalHavenDark.current)
+        Color(0xFF152237)
+    else AdaptiveColors.card
         ) {
             Column(
                 Modifier.padding(20.dp),
@@ -232,7 +241,7 @@ private fun ProfileContent(
             ) {
                 Text(
                     "PERSONAL DETAILS",
-                    color = HavenBlue,
+                    color = AdaptiveColors.ink,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.sp
                 )

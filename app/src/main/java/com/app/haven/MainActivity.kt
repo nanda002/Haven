@@ -50,12 +50,22 @@ class MainActivity : ComponentActivity() {
                 else -> false
             }
 
+            androidx.compose.runtime.SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
             HavenTheme(darkTheme = dark) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onBackground
+                ) {
                 Box(Modifier.fillMaxSize().background(FrostedGlassBackground)) {
                     HavenApp(
                         pendingTarget = pendingTarget,
                         onTargetHandled = { pendingTarget = null }
                     )
+                }
                 }
             }
         }
