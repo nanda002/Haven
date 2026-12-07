@@ -15,6 +15,7 @@ const {
   onDocumentUpdated,
   onDocumentWritten,
 } = require("firebase-functions/v2/firestore");
+const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {setGlobalOptions} = require("firebase-functions");
 const logger = require("firebase-functions/logger");
@@ -491,3 +492,107 @@ exports.notifyOnRoommateJoined = onDocumentWritten(
       });
     },
 );
+
+
+/**
+ * Resends a pending handover notification without changing the request.
+ */
+exports.resendTransferNotification = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Please sign in.");
+  }
+
+  const uid = request.auth.uid;
+  const {householdId, transferId} = request.data || {};
+
+  if (
+    typeof householdId !== "string" ||
+    typeof transferId !== "string" ||
+    !householdId || !transferId ||
+    householdId.includes("/") || transferId.includes("/")
+  ) {
+    throw new HttpsError("invalid-argument", "Invalid request.");
+  }
+
+  const db = getFirestore();
+  const household = db.collection("households").doc(householdId);
+  const transfer = household.collection("choreTransfers").doc(transferId);
+
+  // Server-managed cooldown, separate from editable household documents.
+  const cooldown = db.collection("transferReminderLimits")
+      .doc(householdId).collection("requests").doc(transferId);
+
+  const t = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(transfer);
+    const data = snap.data();
+
+    if (!data || data.fromUid !== uid) {
+      throw new HttpsError("permission-denied", "Not your request.");
+    }
+
+    if (data.status !== "pending") {
+      throw new HttpsError("failed-precondition", "Request is closed.");
+    }
+
+    const [sender, receiver, chore, limit, user] = await Promise.all([
+      tx.get(household.collection("members").doc(uid)),
+      tx.get(household.collection("members").doc(data.toUid)),
+      tx.get(household.collection("chores").doc(data.choreId)),
+      tx.get(cooldown),
+      tx.get(db.collection("users").doc(data.toUid)),
+    ]);
+
+    if (sender.get("active") !== true ||
+        receiver.get("active") !== true ||
+        receiver.get("vacation") === true) {
+      throw new HttpsError("failed-precondition", "Roommate unavailable.");
+    }
+
+    const c = chore.data();
+
+    if (!c || c.done ||
+        c.assigneeUid !== uid ||
+        c.dueEpochDay !== data.dueEpochDay) {
+      throw new HttpsError("failed-precondition", "Chore has changed.");
+    }
+
+    if (user.get("notificationPrefs.choreRequested") === false) {
+      throw new HttpsError(
+          "failed-precondition", "Roommate has reminders disabled.",
+      );
+    }
+
+    const last = limit.get("lastReminderAt");
+    const created = data.createdAt;
+    const lastMillis = Math.max(
+        last ? last.toMillis() : 0,
+        created ? created.toMillis() : 0,
+    );
+
+    if (Date.now() - lastMillis < 300000) {
+      throw new HttpsError(
+          "resource-exhausted", "Please wait five minutes between reminders.",
+      );
+    }
+
+    tx.set(cooldown, {
+      lastReminderAt: FieldValue.serverTimestamp(),
+    });
+
+    return data;
+  });
+
+  await notifyUsers({
+    uids: [t.toUid],
+    householdId,
+    title: "Chore Request Reminder",
+    body: `${t.fromName}: Can you take over ${t.choreTitle}?`,
+    type: "chore_handover",
+    channelId: "chores",
+    pref: "choreRequested",
+    targetId: transferId,
+    label: `transfer ${transferId} reminder`,
+  });
+
+  return {ok: true};
+});

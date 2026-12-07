@@ -15,7 +15,7 @@ import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.tasks.await
 
@@ -23,6 +23,20 @@ import kotlinx.coroutines.tasks.await
 // A declined offer never touches the chore: it stays with the person who offered it. Choosing who is
 // asked next after a decline is decided by the caller (see nextRecipientUid), not here.
 interface ChoreTransferActions {
+
+    suspend fun resendNotification(
+        householdId: String,
+        request: ChoreTransferRequest
+    ): Result<Unit> = Result.failure(
+        UnsupportedOperationException("Reminders unavailable")
+    )
+
+
+    suspend fun isRequestStillValid(
+        householdId: String,
+        request: ChoreTransferRequest
+    ): Boolean = true
+
     // Live list of every request this person sent or received.
     fun observeTransfers(householdId: String, myUid: String): Flow<List<ChoreTransferRequest>>
 
@@ -60,7 +74,52 @@ class ChoreTransferRepository(
             trySend(snapshot?.toObjects(ChoreTransferDoc::class.java)?.map { it.toDomain() } ?: emptyList())
         }
         awaitClose { registration.remove() }
-    }.catch { emit(emptyList()) }
+    }.retryWhen { cause, _ ->
+        if (cause is com.google.firebase.firestore.FirebaseFirestoreException &&
+            cause.code in setOf(
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE,
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED
+            )
+        ) {
+            kotlinx.coroutines.delay(5_000L)
+            true
+        } else false
+    }
+
+    override suspend fun isRequestStillValid(
+        householdId: String,
+        request: ChoreTransferRequest
+    ): Boolean {
+        val snapshot = sharedChores(householdId)
+            .document(request.choreId)
+            .get(com.google.firebase.firestore.Source.SERVER)
+            .await()
+
+        val stored = snapshot.toObject(ChoreDoc::class.java)
+            ?.toDomain() ?: return false
+
+        val current = resolveOccurrence(stored, todayEpochDay())
+
+        return !current.done &&
+            current.assigneeUid == request.fromUid &&
+            current.dueEpochDay == request.dueEpochDay
+    }
+
+    override suspend fun resendNotification(
+        householdId: String,
+        request: ChoreTransferRequest
+    ): Result<Unit> = runCatching {
+        com.google.firebase.functions.FirebaseFunctions
+            .getInstance("us-central1")
+            .getHttpsCallable("resendTransferNotification")
+            .call(mapOf(
+                "householdId" to householdId,
+                "transferId" to request.id
+            ))
+            .await()
+        Unit
+    }
 
     // Writes the offer under an id built from chore, due date and receiver, so one roommate can only ever
     // have one request document per occurrence. The write is not awaited, so it also works offline.

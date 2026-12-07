@@ -43,26 +43,34 @@ class TransferNoticesViewModel(
 ) : ViewModel() {
 
     private val requests: StateFlow<List<ChoreTransferRequest>> = transfers.observeTransfers(householdId, myUid)
-        .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .catch { }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val myChores = chores.getChores(householdId, myUid)
         .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Household members, null until they have loaded. Without this, "nobody left to ask" could be
     // concluded from an empty list that simply hasn't arrived yet.
     private val members: StateFlow<List<Member>?> = households.observeMembers(householdId)
         .map<List<Member>, List<Member>?> { it }
         .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // notices put away on this phone: dismissed, or a request that can't be answered any more
     private val hidden = MutableStateFlow<Set<String>>(emptySet())
 
-    val incoming: StateFlow<List<ChoreTransferRequest>> = combine(requests, hidden) { list, hide ->
-        list.filter { it.toUid == myUid && it.status == TransferStatus.PENDING && it.id !in hide }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val invalidRequests =
+        MutableStateFlow<Set<String>>(emptySet())
+
+    val incoming: StateFlow<List<ChoreTransferRequest>> = combine(requests, hidden, invalidRequests) { list, hide, invalid ->
+        list.filter {
+            it.toUid == myUid &&
+            it.status == TransferStatus.PENDING &&
+            it.id !in hide &&
+            it.id !in invalid
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // A declined offer of mine that has nowhere to go yet: the chore is still mine and unfinished, it is the
     // same occurrence, and no other offer for it is waiting. One entry per chore occurrence, paired with
@@ -101,7 +109,7 @@ class TransferNoticesViewModel(
                 .filter { (_, chore) -> nextRecipientUid(uids, sent, chore, 0) == null }
                 .map { (r, _) -> r }
                 .filter { it.id !in hide }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
@@ -115,6 +123,48 @@ class TransferNoticesViewModel(
                     _error.compareAndSet(message, null)
                 }
             }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            requests
+                .map { list ->
+                    list.filter {
+                        it.toUid == myUid &&
+                        it.status == TransferStatus.PENDING
+                    }
+                }
+                .collectLatest { pending ->
+                    while (pending.isNotEmpty()) {
+                        for (request in pending) {
+                            try {
+                                val valid = kotlinx.coroutines.withTimeoutOrNull(
+                                    15_000L
+                                ) {
+                                    transfers.isRequestStillValid(
+                                        householdId, request
+                                    )
+                                }
+
+                                if (valid == false) {
+                                    invalidRequests.value =
+                                        invalidRequests.value + request.id
+                                } else if (valid == true) {
+                                    invalidRequests.value =
+                                        invalidRequests.value - request.id
+                                }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // A failed check is not proof that the
+                                // chore has been completed. Keep the notice.
+                            }
+                        }
+
+                        kotlinx.coroutines.delay(20L * 60L * 1000L)
+                    }
+                }
         }
     }
 

@@ -37,6 +37,17 @@ fun VacationSetupScreen(
     vm: VacationSetupViewModel = viewModel(factory = VacationSetupViewModel.factory(householdId, myUid)),
     profile: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
+    val resending by vm.resending.collectAsStateWithLifecycle()
+    val reminderTimes by vm.reminderTimes.collectAsStateWithLifecycle()
+    val reminderMessage by vm.reminderMessage.collectAsStateWithLifecycle()
+
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1000L)
+        }
+    }
+
     val pending by vm.pending.collectAsStateWithLifecycle()
     val offers by vm.offers.collectAsStateWithLifecycle()
     val roommates by vm.roommates.collectAsStateWithLifecycle()
@@ -45,7 +56,75 @@ fun VacationSetupScreen(
     val error by vm.error.collectAsStateWithLifecycle()
     val vacation by profile.vacation.collectAsStateWithLifecycle()
     val vacationError by profile.vacationError.collectAsStateWithLifecycle()
+    val history by profile.vacationHistory.collectAsStateWithLifecycle()
+    var showHistory by remember { mutableStateOf(false) }
+
+    if (showHistory) {
+        AlertDialog(
+            onDismissRequest = { showHistory = false },
+            title = {
+                Text(
+                    "VACATION HISTORY",
+                    fontFamily = FontFamily.Serif,
+                    letterSpacing = 2.sp
+                )
+            },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (history.isEmpty()) {
+                        item { Text("No previous vacations yet.") }
+                    }
+
+                    items(history.size) { index ->
+                        val period = history[index]
+                        val formatter = java.time.format.DateTimeFormatter
+                            .ofPattern("MMM d, yyyy")
+                        val start = java.time.LocalDate
+                            .ofEpochDay(period.startEpochDay)
+                        val end = java.time.LocalDate
+                            .ofEpochDay(period.endEpochDay)
+
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Column(
+                                Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    start.format(formatter),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text("Until " + end.format(formatter))
+                                Text(
+                                    "\${period.endEpochDay - period.startEpochDay + 1} days",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHistory = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
     val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(reminderMessage) {
+        reminderMessage?.let {
+            vm.clearReminderMessage()
+            snackbar.showSnackbar(it)
+        }
+    }
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("vacation_journey", 0) }
     val key = "${householdId}:${myUid}"
@@ -98,7 +177,19 @@ fun VacationSetupScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close") }
-                    Text("VACATION", fontFamily = FontFamily.Serif, fontSize = 28.sp, letterSpacing = 4.sp)
+                    Text(
+                        "VACATION",
+                        modifier = Modifier.weight(1f),
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 25.sp,
+                        letterSpacing = 3.sp
+                    )
+                    OutlinedButton(
+                        onClick = { showHistory = true },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("History")
+                    }
                 }
             }
             item {
@@ -132,8 +223,54 @@ fun VacationSetupScreen(
                         else if (open.isEmpty()) Text("All sorted! You're ready to go.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         open.forEach { chore ->
                             HorizontalDivider()
-                            Text(chore.title, fontWeight = FontWeight.Medium)
                             val offer = offerFor(offers, chore)
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    chore.title,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                if (offer != null &&
+                                    offer.status == TransferStatus.PENDING
+                                ) {
+                                    val lastSent = maxOf(
+                                        offer.createdAtMillis ?: 0L,
+                                        reminderTimes[offer.id] ?: 0L
+                                    )
+
+                                    val remaining = (
+                                        (lastSent + 300_000L - now + 999L) / 1000L
+                                    ).coerceAtLeast(0L)
+
+                                    val sending = offer.id in resending
+
+                                    OutlinedButton(
+                                        enabled = !sending && remaining == 0L,
+                                        onClick = {
+                                            vm.resendNotification(offer)
+                                        },
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(
+                                            when {
+                                                sending -> "Sending..."
+                                                remaining > 0L ->
+                                                    "%d:%02d".format(
+                                                        remaining / 60,
+                                                        remaining % 60
+                                                    )
+                                                else -> "Resend"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                             Text(when {
                                 chore.id in exhausted -> "No eligible roommate left — finish this chore yourself."
                                 offer?.status == TransferStatus.PENDING -> "Requested to ${offer.toName}"

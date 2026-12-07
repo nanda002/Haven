@@ -88,6 +88,45 @@ class VacationSetupViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private val _resending = MutableStateFlow<Set<String>>(emptySet())
+    val resending = _resending.asStateFlow()
+
+    private val _reminderTimes =
+        MutableStateFlow<Map<String, Long>>(emptyMap())
+    val reminderTimes = _reminderTimes.asStateFlow()
+
+    private val _reminderMessage = MutableStateFlow<String?>(null)
+    val reminderMessage = _reminderMessage.asStateFlow()
+
+    fun clearReminderMessage() {
+        _reminderMessage.value = null
+    }
+
+    fun resendNotification(request: ChoreTransferRequest) {
+        if (request.fromUid != myUid ||
+            request.status != TransferStatus.PENDING ||
+            request.id in _resending.value
+        ) return
+
+        _resending.value = _resending.value + request.id
+
+        viewModelScope.launch {
+            try {
+                transfers.resendNotification(householdId, request)
+                    .onSuccess {
+                        _reminderTimes.value = _reminderTimes.value +
+                            (request.id to System.currentTimeMillis())
+                        _reminderMessage.value = "Reminder requested"
+                    }
+                    .onFailure {
+                        _error.value = it.message ?: "Unable to resend reminder"
+                    }
+            } finally {
+                _resending.value = _resending.value - request.id
+            }
+        }
+    }
+
     fun onErrorShown() { _error.value = null }
 
     // True once the user has pressed the send button: from then on a decline automatically triggers the next offer.
