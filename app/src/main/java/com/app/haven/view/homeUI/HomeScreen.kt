@@ -76,7 +76,7 @@ fun HomeScreen(
     ) {
         Column(Modifier.fillMaxSize()) {
             ui.household?.let { h ->
-                HavenNameplate(title = h.name, scrollState = scrollState, onMenu = { scope.launch { drawerState.open() } })
+                HavenNameplate(title = h.name, scrollState = scrollState, onMenu = { scope.launch { drawerState.open() } }, onClick = onOpenHouseholdDetails)
             }
             Column(
                 Modifier
@@ -95,7 +95,7 @@ fun HomeScreen(
                         AskForNotificationsOnce()
                         if (householdId != null && myUid != null) {
                             Greeting(householdId, myUid)
-                            ExpenseStatsSection(householdId, myUid, onOpenLedger)
+                            ExpenseStatsSection(householdId, myUid, onOpenLedger, onOpenChores)
                             BalanceSection(householdId, myUid, onOpenLedger)
                             ChoresSection(householdId, myUid, onOpenChores)
                             GrocerySection(householdId, myUid, onOpenGrocery)
@@ -178,6 +178,7 @@ private fun ExpenseStatsSection(
     householdId: String,
     myUid: String,
     onOpenLedger: () -> Unit,
+    onOpenChores: () -> Unit,
     statsVm: HomeExpenseStatsViewModel = viewModel(factory = HomeExpenseStatsViewModel.factory(householdId, myUid))
 ) {
     val state by statsVm.state.collectAsStateWithLifecycle()
@@ -194,7 +195,8 @@ private fun ExpenseStatsSection(
         expenseState = state,
         contributionState = contributionState,
         myUid = myUid,
-        onOpenLedger = onOpenLedger
+        onOpenLedger = onOpenLedger,
+        onOpenChores = onOpenChores
         )
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,7 +33,7 @@ import com.app.haven.ui.theme.PlaqueCream
 private val CollapseDistance = 100.dp
 
 @Composable
-fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) {
+fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit, onClick: (() -> Unit)? = null) {
     val collapsePx = with(LocalDensity.current) { CollapseDistance.toPx() }
     val p = (scrollState.value / collapsePx).coerceIn(0f, 1f)
 
@@ -77,6 +79,12 @@ fun HavenNameplate(title: String, scrollState: ScrollState, onMenu: () -> Unit) 
                 .align(Alignment.Center)
                 .padding(horizontal = 52.dp)
                 .widthIn(min = lerp(190.dp, 120.dp, p))
+                .clip(outer)
+                .then(
+                    if (onClick != null)
+                        Modifier.clickable(onClickLabel = "Open household details", onClick = onClick)
+                        else Modifier
+                )
                 .background(HavenBlue, outer)
                 .padding(lineInset)
                 .border(1.5.dp, PlaqueCream, RoundedCornerShape(lerp(12.dp, 7.dp, p)))
