@@ -1,5 +1,15 @@
 package com.app.haven.view.common
 
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+
+
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardActions
@@ -31,6 +41,9 @@ fun LimitedTextField(
     containerColor: Color = Color.Transparent,
     usePlaceholder: Boolean = false
 ) {
+    val isPassword = visualTransformation is PasswordVisualTransformation
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+
     OutlinedTextField(
         value = value,
         onValueChange = { if (it.length <= maxLength) onValueChange(it) },
@@ -50,7 +63,26 @@ fun LimitedTextField(
         },
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        visualTransformation = visualTransformation,
+        visualTransformation =
+            if (isPassword && passwordVisible)
+                VisualTransformation.None
+            else visualTransformation,
+        trailingIcon = if (isPassword) {
+            {
+                IconButton(
+                    onClick = { passwordVisible = !passwordVisible }
+                ) {
+                    Icon(
+                        imageVector = if (passwordVisible)
+                            Icons.Default.VisibilityOff
+                        else Icons.Default.Visibility,
+                        contentDescription = if (passwordVisible)
+                            "Hide password"
+                        else "Show password"
+                    )
+                }
+            }
+        } else null,
         modifier = modifier,
         shape = shape,
         colors = OutlinedTextFieldDefaults.colors(

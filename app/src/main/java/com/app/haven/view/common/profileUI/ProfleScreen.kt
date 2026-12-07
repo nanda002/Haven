@@ -206,9 +206,7 @@ private fun ProfileContent(
                 }
                 if (uploading) CircularProgressIndicator()
             }
-            TextButton(onClick = onEdit) {
-                Text("Edit Profile", color = Color.White)
-            }
+            Spacer(Modifier.height(16.dp))
             uploadError?.let {
                 Text(
                     it,
@@ -239,15 +237,33 @@ private fun ProfileContent(
                 Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    "PERSONAL DETAILS",
-                    color = AdaptiveColors.ink,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "PERSONAL DETAILS",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.sp
+                    )
+
+                    OutlinedButton(
+                        onClick = onEdit,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = 16.dp,
+                            vertical = 6.dp
+                        )
+                    ) {
+                        Text("Edit")
+                    }
+                }
             InfoRow("Username", p.username)
             InfoRow("Email", p.email)
-            p.joinedAtMillis?.let { InfoRow("Joined", it.longDate()) }
+            InfoRow("Joined", p.joinedAtMillis?.longDate() ?: "—")
+            InfoRow("Household", p.householdName ?: "Not joined")
             }
         }
     }
@@ -267,9 +283,24 @@ fun ProfileSection(title: String, content: @Composable ColumnScope.() -> Unit) {
 //one label on the left, its value on the right
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            modifier = Modifier.weight(0.4f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            value,
+            modifier = Modifier.weight(0.6f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 

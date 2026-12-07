@@ -106,6 +106,18 @@ class HouseholdActions(
         return householdRef.id
     }
 
+    suspend fun loadMemberJoinedAt(
+        householdId: String,
+        memberUid: String
+    ): Long? {
+        return db.collection("households")
+            .document(householdId)
+            .collection("members")
+            .document(memberUid)
+            .get().await()
+            .getTimestamp("joinedAt")?.toDate()?.time
+    }
+
     suspend fun loadCurrentHousehold(): Household? {
         val uid = auth.currentUser?.uid ?: return null
         val user = db.collection("users").document(uid).get().await().toObject(User::class.java)

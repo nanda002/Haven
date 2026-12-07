@@ -29,7 +29,8 @@ data class ProfileInfo(
     val memberCount: Int,
     val photoUrl: String?,
     val uid: String? = null,
-    val householdId: String? = null
+    val householdId: String? = null,
+    val memberSinceMillis: Long? = null
 )
 
 //now we describe the different states
@@ -76,7 +77,12 @@ class ProfileViewModel(
                             memberCount = household?.memberIds?.size ?: 0,
                             photoUrl = user.photoUrl,
                             uid = user.uid,
-                            householdId = user.householdId
+                            householdId = user.householdId,
+                            memberSinceMillis = user.householdId?.let { id ->
+                                runCatching {
+                                    households.loadMemberJoinedAt(id, user.uid)
+                                }.getOrNull()
+                            }
                         )
                     )
                 }
@@ -111,6 +117,11 @@ class ProfileViewModel(
     private val _vacationError = MutableStateFlow<String?>(null)
     val vacationError: StateFlow<String?> = _vacationError.asStateFlow()
 
+    private val _vacationHistory = MutableStateFlow<
+        List<com.app.haven.data.model.household.VacationPeriodDoc>
+    >(emptyList())
+    val vacationHistory = _vacationHistory.asStateFlow()
+
     private var vacationHouseholdId: String? = null
     private var vacationJob: Job? = null
 
@@ -120,6 +131,8 @@ class ProfileViewModel(
         vacationJob = households.observeMembers(householdId)
             .onEach { members ->
                 val me = members.firstOrNull { it.uid == uid }
+                _vacationHistory.value = me?.vacationPeriods.orEmpty()
+                    .sortedByDescending { it.startEpochDay }
                 _vacation.value = VacationInfo(me?.vacation == true, me?.vacationStartEpochDay ?: 0L)
             }
             .catch { }
