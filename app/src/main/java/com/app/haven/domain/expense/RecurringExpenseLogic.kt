@@ -43,3 +43,7 @@ fun DomainRecurringExpense.advancedBy(created: Int): DomainRecurringExpense {
         active = isAllowedRecurringDay(this, next, nextDay)
     )
 }
+
+// a recurring expense is only shown to the person who pays it and the people splitting it
+fun DomainRecurringExpense.involves(uid: String): Boolean =
+    paidByUid == uid || uid in shares

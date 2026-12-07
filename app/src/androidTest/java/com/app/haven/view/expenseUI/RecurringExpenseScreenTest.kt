@@ -39,7 +39,7 @@ class RecurringExpenseScreenTest {
     )
 
     private fun show(actions: FakeRecurringActions, onBack: () -> Unit = {}) {
-        val vm = RecurringExpenseViewModel(actions, "h1")
+        val vm = RecurringExpenseViewModel(actions, "h1", "me")
         rule.setContent {
             MaterialTheme {
                 RecurringExpenseScreen(householdId = "h1", myUid = "me", onBack = onBack, vm = vm)

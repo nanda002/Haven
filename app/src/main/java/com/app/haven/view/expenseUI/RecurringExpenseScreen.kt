@@ -25,7 +25,7 @@ fun RecurringExpenseScreen(
     householdId: String,
     myUid: String,
     onBack: () -> Unit,
-    vm: RecurringExpenseViewModel = viewModel(factory = RecurringExpenseViewModel.factory(householdId))
+    vm: RecurringExpenseViewModel = viewModel(factory = RecurringExpenseViewModel.factory(householdId, myUid))
 ) {
     val items by vm.items.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()

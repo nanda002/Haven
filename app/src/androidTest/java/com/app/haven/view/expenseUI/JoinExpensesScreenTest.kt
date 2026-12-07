@@ -62,7 +62,7 @@ class JoinExpensesScreenTest {
         val vm = JoinExpensesViewModel(expenses, recurring, flowOf(setOf("a", "b")), "h1", "me")
         rule.setContent {
             MaterialTheme {
-                JoinExpensesScreen(householdId = "h1", myUid = "me", onDone = onDone, vm = vm)
+                JoinExpensesScreen(householdId = "h1", myUid = "me", onDone = onDone, showWelcome = false, vm = vm)
             }
         }
     }

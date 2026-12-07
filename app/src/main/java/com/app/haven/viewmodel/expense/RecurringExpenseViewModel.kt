@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.app.haven.domain.expense.involves
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -19,11 +20,14 @@ import kotlinx.coroutines.launch
 
 class RecurringExpenseViewModel(
     private val recurring: RecurringExpenseActions,
-    private val householdId: String
+    private val householdId: String,
+    private val myUid: String
 ) : ViewModel() {
 
     val items: StateFlow<List<DomainRecurringExpense>?> = recurring.observeRecurring(householdId)
-        .map<List<DomainRecurringExpense>, List<DomainRecurringExpense>?> { list -> list.sortedBy { it.dueEpochDay } }
+        .map<List<DomainRecurringExpense>, List<DomainRecurringExpense>?> { list ->
+            list.filter { it.involves(myUid) }.sortedBy { it.dueEpochDay }
+        }
         .catch { e ->
             _error.value = (e as? Exception)?.friendlyMessage() ?: "Couldn't load recurring expenses"
             emit(emptyList())
@@ -50,9 +54,9 @@ class RecurringExpenseViewModel(
     fun onErrorShown() { _error.value = null }
 
     companion object {
-        fun factory(householdId: String) = viewModelFactory {
+        fun factory(householdId: String, myUid: String) = viewModelFactory {
             initializer {
-                RecurringExpenseViewModel(appContainer().recurringExpenseActions, householdId)
+                RecurringExpenseViewModel(appContainer().recurringExpenseActions, householdId, myUid)
             }
         }
     }

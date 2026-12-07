@@ -10,6 +10,7 @@ import com.app.haven.actions.expense.RecurringExpenseActions
 import com.app.haven.actions.expense.SettleExpenseActions
 import com.app.haven.domain.expense.Balance
 import com.app.haven.domain.expense.DomainRecurringExpense
+import com.app.haven.domain.expense.involves
 import com.app.haven.domain.expense.Expense
 import com.app.haven.domain.expense.ExpenseCategory
 import com.app.haven.domain.expense.Settlement
@@ -91,7 +92,7 @@ class LedgerViewModel(
 
     val recurring: StateFlow<List<DomainRecurringExpense>> =
         (recurringActions?.observeRecurring(householdId) ?: flowOf(emptyList()))
-            .map { list -> list.sortedBy { it.dueEpochDay } }
+            .map { list -> list.filter { it.involves(myUid) }.sortedBy { it.dueEpochDay } }
             .catch { emit(emptyList()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
