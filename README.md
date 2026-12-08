@@ -6,7 +6,34 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
 
 **Stack:** Kotlin · Jetpack Compose (Material 3) · MVVM (ViewModel + StateFlow) · Navigation Compose · Room · Firebase Authentication, Cloud Firestore, Cloud Storage, Cloud Messaging and Cloud Functions (Node.js) · CameraX + ML Kit · OkHttp · Coil
 
-**Status:** Update 2 (feature-complete beta). Remaining work is listed under [To Do](#to-do-before-the-final-dec-8).
+**Status:** Complete
+
+---
+
+## Table of Contents
+
+1. [Features](#features)
+   - [Account & Household](#account--household)
+   - [Dashboard](#dashboard)
+   - [Expenses](#expenses)
+   - [Chores](#chores)
+   - [Vacation Mode](#vacation-mode)
+   - [Groceries](#groceries)
+   - [Data & Offline Support](#data--offline-support)
+   - [Privacy & Permissions](#privacy--permissions)
+2. [Setup Instructions](#setup-instructions)
+   - [Firebase Configuration](#firebase-configuration)
+   - [USDA API Key](#usda-api-key)
+   - [Cloud Functions](#cloud-functions)
+   - [Required Firebase Services](#required-firebase-services)
+3. [Build and Run](#build-and-run)
+   - [Tests](#tests)
+4. [App Flow](#app-flow)
+5. [Architecture](#architecture)
+6. [Known Limitations](#known-limitations)
+7. [Team & Work Split](#team--work-split)
+   - [Branches](#branches)
+8. [Use of Generative AI](#use-of-generative-ai)
 
 ---
 
@@ -184,14 +211,6 @@ Notification tap → Ledger
 - Rules like "only the buyer can uncheck an item" and locked expenses are enforced in the app, not by Firestore security rules
 - The grocery list shows its empty state while it's first loading
 - Turning notifications off in Android doesn't remove the push token, so the server still sends to that phone (Android drops the notification)
-
-## To Do (before the final, Dec 8)
-- [ ] Push notifications for chore hand-overs (Nandana)
-- [ ] Chores summary (Nandana)
-- [ ] UI layout refinement (Nandana)
-- [ ] Let new members choose which existing expenses they're part of when joining; recurring expenses (Chris)
-- [ ] Account deletion and removing a member (Chris)
-- [ ] Fake repositories and ViewModel tests (Chris + Nandana)
 
 ---
 
