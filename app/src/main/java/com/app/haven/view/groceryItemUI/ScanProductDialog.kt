@@ -32,7 +32,7 @@ fun ScanProductDialog(
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     CircularProgressIndicator(Modifier.size(24.dp))
-                    Text("Barcode ${scan.code}")
+                    Text("Searching...")
                 }
             },
             confirmButton = {},
