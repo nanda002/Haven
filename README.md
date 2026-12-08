@@ -205,13 +205,8 @@ Notification tap → Ledger
 ---
 
 ## Known limitations
-- Anyone with the invite code or QR code can join a household; there is no approval step yet
-- No member removal or account deletion yet
 - No password recovery
-- Rules like "only the buyer can uncheck an item" and locked expenses are enforced in the app, not by Firestore security rules
-- The grocery list shows its empty state while it's first loading
-- Turning notifications off in Android doesn't remove the push token, so the server still sends to that phone (Android drops the notification)
-
+- Users can't edit recurring expenses once saved
 ---
 
 ## Team & work split
