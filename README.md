@@ -177,21 +177,24 @@ Haven/
 
 ## App flow
 
-```text
-Launch → signed in?
-   ├─ no  → Welcome → Log in / Sign up
-   └─ yes → in a household?
-             ├─ no  → Join (invite code or QR scan) / Create household
-             └─ yes → Home (dashboard)
-                       ├─ Balance / expense summary cards → Ledger
-                       ├─ Chores card → Chores · Grocery card → Grocery
-                       └─ Menu → Profile (→ Vacation mode) · Household details
-Bottom tabs: Home · Ledger · Chores · Grocery
-Ledger  → + Add expense · tap expense to Edit · balance card → Settle up
-Chores  → + Add chore · tap chore to Edit · hand-over offers
-Grocery → Scan barcode · Show bought items · Add to expense → Enter prices → Add expense (prefilled)
-Notification tap → Ledger
-```
+```text                                                                
+  Launch → signed in?                                                            
+     ├─ no  → Welcome → Log in / Sign up                                       
+     └─ yes → in a household?                                                    
+               ├─ no  → Join (invite code or QR scan) / Create household · Log out · Delete account  
+               │         └─ after joining → Welcome to <household> → Join shared expenses (pick or skip) 
+               └─ yes → Home (dashboard)                                        
+                         ├─ Household nameplate → Household details            
+                         ├─ Summary cards (expenses / contribution) · Balance card → Ledger 
+                         ├─ Chores card → Chores · Grocery card → Grocery       
+                         └─ Menu → Profile · Household · Vacation mode · Settings · Log out 
+  Bottom tabs: Home · Ledger · Chores · Grocery 
+  Ledger  → + Add expense (one-time or recurring) · tap expense to Edit                
+            · Balances → Settle up · Recurring → Skip next / Stop               
+  Chores  → + Add chore · tap chore to Edit · Chore history · Hand-over offers                                                                    
+  Grocery → Scan barcode · Show bought items · Add to expense → Enter prices → Add expense (prefilled)                                            
+  Household details → Members · Invite code / QR · Remove member · Leave household                                                                  Notification tap → expense/settlement: Ledger · chore: Chores · roommate joined: Household details                                                                                                                                
+  ```              
 
 ## Architecture
 - **UI:** Jetpack Compose screens (`view/`) - only know their ViewModel
