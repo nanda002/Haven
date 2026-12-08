@@ -86,7 +86,12 @@ class TransferNoticesViewModel(
                     it.id == r.choreId && !it.done && it.assigneeUid == myUid && it.dueEpochDay == r.dueEpochDay
                 } ?: return@mapNotNull null
                 val otherWaiting = list.any {
-                    it.choreId == r.choreId && it.dueEpochDay == r.dueEpochDay && it.status == TransferStatus.PENDING
+                    it.choreId == r.choreId &&
+                        it.dueEpochDay == r.dueEpochDay &&
+                        it.status in setOf(
+                            TransferStatus.PENDING,
+                            TransferStatus.ACCEPTED
+                        )
                 }
                 if (otherWaiting) null else r to chore
             }

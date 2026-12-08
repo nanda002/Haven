@@ -74,17 +74,17 @@ class ChoreTransferRepository(
             trySend(snapshot?.toObjects(ChoreTransferDoc::class.java)?.map { it.toDomain() } ?: emptyList())
         }
         awaitClose { registration.remove() }
-    }.retryWhen { cause, _ ->
-        if (cause is com.google.firebase.firestore.FirebaseFirestoreException &&
-            cause.code in setOf(
-                com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE,
-                com.google.firebase.firestore.FirebaseFirestoreException.Code.DEADLINE_EXCEEDED,
-                com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED
-            )
-        ) {
-            kotlinx.coroutines.delay(5_000L)
-            true
-        } else false
+    }.retryWhen { cause, attempt ->
+        if (cause is kotlinx.coroutines.CancellationException) {
+            throw cause
+        }
+
+        Log.w("Chore Transfer", "Reconnecting transfer listener", cause)
+
+        kotlinx.coroutines.delay(
+            (1000L * (attempt + 1)).coerceAtMost(5000L)
+        )
+        true
     }
 
     override suspend fun isRequestStillValid(
@@ -128,8 +128,17 @@ class ChoreTransferRepository(
     override suspend fun sendTransfer(householdId: String, request: ChoreTransferRequest): Result<Unit> =
         runCatching {
             require(request.fromUid != request.toUid) { "Pick a different roommate" }
-            transfers(householdId).document(request.id).set(request.toData())
-                .addOnFailureListener { Log.e("Chore Transfer", "request failed on the server") }
+            val ref = transfers(householdId).document(request.id)
+
+            db.runTransaction { tx ->
+                val existing = tx.get(ref)
+
+                if (!existing.exists()) {
+                    tx.set(ref, request.toData())
+                }
+
+                null
+            }.await()
             Unit
         }
 

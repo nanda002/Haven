@@ -95,6 +95,7 @@ class HouseholdActions(
                     "active" to true,
                     "vacation" to false,
                     "vacationStartEpochDay" to 0L,
+                    "vacationStartedAt" to FieldValue.delete(),
                     "leftAt" to FieldValue.delete(),
                     "joinedAt" to FieldValue.serverTimestamp()
                 ),
@@ -192,9 +193,23 @@ class HouseholdActions(
             val start = memberSnap.getLong("vacationStartEpochDay") ?: today
             leaving["vacation"] = false
             leaving["vacationStartEpochDay"] = 0L
-            leaving["vacationPeriods"] = FieldValue.arrayUnion(
-                mapOf("startEpochDay" to start, "endEpochDay" to maxOf(start, today))
-            )
+            leaving["vacationStartedAt"] = FieldValue.delete()
+
+            val startedAt = memberSnap.getTimestamp("vacationStartedAt")
+                ?.toDate()?.time
+
+            val qualifies = startedAt?.let {
+                System.currentTimeMillis() - it >= 86_400_000L
+            } ?: (start <= today - 1)
+
+            if (qualifies) {
+                leaving["vacationPeriods"] = FieldValue.arrayUnion(
+                    mapOf(
+                        "startEpochDay" to start,
+                        "endEpochDay" to maxOf(start, today - 1)
+                    )
+                )
+            }
         }
         tx.update(memberRef, leaving)
         tx.update(userRef, mapOf<String, Any?>("householdId" to null))
@@ -206,7 +221,11 @@ class HouseholdActions(
         val ref = db.collection("households").document(householdId).collection("members").document(uid())
         db.runTransaction { tx ->
             if (tx.get(ref).getBoolean("vacation") != true) {
-                tx.update(ref, mapOf("vacation" to true, "vacationStartEpochDay" to today))
+                tx.update(ref, mapOf(
+                    "vacation" to true,
+                    "vacationStartEpochDay" to today,
+                    "vacationStartedAt" to FieldValue.serverTimestamp()
+                ))
             }
             null
         }.await()
@@ -218,12 +237,30 @@ class HouseholdActions(
             val snap = tx.get(ref)
             if (snap.getBoolean("vacation") == true) {
                 val start = snap.getLong("vacationStartEpochDay") ?: today
-                val changes = mutableMapOf<String, Any>("vacation" to false, "vacationStartEpochDay" to 0L)
+                val startedAt = snap.getTimestamp("vacationStartedAt")
+                    ?.toDate()?.time
+
+                val elapsed = startedAt?.let {
+                    System.currentTimeMillis() - it
+                }
+
+                val qualifies = elapsed?.let {
+                    it >= 86_400_000L
+                } ?: (start <= today - 1)
+
+                val changes = mutableMapOf<String, Any>(
+                    "vacation" to false,
+                    "vacationStartEpochDay" to 0L,
+                    "vacationStartedAt" to FieldValue.delete()
+                )
                 // Vacation days count from the day after it was switched on, so work done that day still counts.
                 // A vacation that hadn't begun yet when it ended leaves no period behind.
-                if (start <= today - 1) {
+                if (qualifies) {
                     changes["vacationPeriods"] = FieldValue.arrayUnion(
-                        mapOf("startEpochDay" to start, "endEpochDay" to today - 1)
+                        mapOf(
+                            "startEpochDay" to start,
+                            "endEpochDay" to maxOf(start, today - 1)
+                        )
                     )
                 }
                 tx.update(ref, changes)

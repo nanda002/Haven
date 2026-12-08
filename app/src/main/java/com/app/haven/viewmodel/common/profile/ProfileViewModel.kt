@@ -19,7 +19,11 @@ import kotlinx.coroutines.launch
 import com.app.haven.appContainer
 
 // Vacation Mode as the Profile shows it: on or off, and the first day away
-data class VacationInfo(val on: Boolean, val sinceEpochDay: Long)
+data class VacationInfo(
+    val on: Boolean,
+    val sinceEpochDay: Long,
+    val startedAtMillis: Long? = null
+)
 
 data class ProfileInfo(
     val username: String,
@@ -133,7 +137,11 @@ class ProfileViewModel(
                 val me = members.firstOrNull { it.uid == uid }
                 _vacationHistory.value = me?.vacationPeriods.orEmpty()
                     .sortedByDescending { it.startEpochDay }
-                _vacation.value = VacationInfo(me?.vacation == true, me?.vacationStartEpochDay ?: 0L)
+                _vacation.value = VacationInfo(
+                    on = me?.vacation == true,
+                    sinceEpochDay = me?.vacationStartEpochDay ?: 0L,
+                    startedAtMillis = me?.vacationStartedAt?.time
+                )
             }
             .catch { }
             .launchIn(viewModelScope)

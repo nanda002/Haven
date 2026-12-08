@@ -23,7 +23,7 @@ fun channelFor(type: String?): Int = when (type) {
 fun showNotification(context: Context, title: String, body: String, type: String?, targetId: String?) {
     val manager = NotificationManagerCompat.from(context)
     // user turned notifications off
-    if (!manager.areNotificationsEnabled()) return
+    if (!notificationsEnabled(context)) return
 
     // different id each time, so a second notification doesn't replace the first
     val notificationId = System.currentTimeMillis().toInt()

@@ -11,8 +11,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
 
 //true when Haven is allowed to show notifications
-fun notificationsEnabled(context: Context): Boolean =
+fun hasSystemNotificationPermission(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+fun notificationsEnabled(context: Context): Boolean =
+    NotificationPrefs.masterEnabled(context) &&
+        hasSystemNotificationPermission(context)
 
 //opens Haven's notification page in the phone's Settings
 fun openNotificationSettings(context: Context) {
@@ -33,6 +37,19 @@ object NotificationPrefs {
     private const val REQUESTED_BEFORE = "requested_before"
 
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun masterEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("master_enabled", true)
+
+    fun setMasterEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit {
+            putBoolean("master_enabled", enabled)
+        }
+
+        if (!enabled) {
+            NotificationManagerCompat.from(context).cancelAll()
+        }
+    }
 
     fun askedOnHome(context: Context) = prefs(context).getBoolean(ASKED_ON_HOME, false)
     fun markAskedOnHome(context: Context) = prefs(context).edit { putBoolean(ASKED_ON_HOME, true) }

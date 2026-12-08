@@ -58,6 +58,57 @@ fun VacationSetupScreen(
     val vacationError by profile.vacationError.collectAsStateWithLifecycle()
     val history by profile.vacationHistory.collectAsStateWithLifecycle()
     var showHistory by remember { mutableStateOf(false) }
+    var confirmEndVacation by remember { mutableStateOf(false) }
+
+    val elapsedMillis = vacation.startedAtMillis?.let {
+        (now - it).coerceAtLeast(0L)
+    }
+
+    val vacationDays = elapsedMillis?.div(86_400_000L)
+
+    if (confirmEndVacation && vacation.on) {
+        AlertDialog(
+            onDismissRequest = { confirmEndVacation = false },
+            title = { Text("End Vacation Mode?") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (elapsedMillis != null) {
+                        Text("Days on vacation: $vacationDays")
+                    }
+
+                    Text(
+                        when {
+                            elapsedMillis == null ->
+                                "The exact start time is unavailable for this vacation."
+
+                            elapsedMillis < 86_400_000L ->
+                                "Vacation periods are only recorded if they last at least 24 hours. Ending now will not add this period to your Vacation History."
+
+                            else ->
+                                "Your vacation period will be recorded in your Vacation History."
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmEndVacation = false
+                    profile.endVacation()
+                }) {
+                    Text("End Vacation")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmEndVacation = false
+                }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     if (showHistory) {
         AlertDialog(
@@ -162,7 +213,10 @@ fun VacationSetupScreen(
                     TextButton(onClick = onOpenChores) { Text("Finish chores myself") }
                 }
                 Button(
-                    onClick = { if (vacation.on) profile.endVacation() else vm.startVacation(onActivated) },
+                    onClick = {
+                        if (vacation.on) confirmEndVacation = true
+                        else vm.startVacation(onActivated)
+                    },
                     enabled = !busy && (vacation.on || pending?.isEmpty() == true),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) { Text(if (vacation.on) "End Vacation Mode" else "Start Vacation Mode") }
@@ -192,17 +246,90 @@ fun VacationSetupScreen(
                     }
                 }
             }
-            item {
-                Surface(color = warm, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!vacation.on) item {
+                Surface(
+                    color = warm,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Text("☀", fontSize = 44.sp, color = warmInk)
-                        Text(if (vacation.on) "Enjoy your break!" else "Taking a little break?",
-                            fontFamily = FontFamily.Serif, fontSize = 25.sp, color = warmInk)
-                        Text(if (vacation.on) "Vacation Mode is active." else "A little time away, a little peace of mind.", color = warmInk)
+
+                        Text(
+                            "Taking a little break?",
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 25.sp,
+                            color = warmInk
+                        )
+
+                        Text(
+                            "A little time away, a little peace of mind.",
+                            color = warmInk
+                        )
                     }
                 }
             }
+
+            if (vacation.on) item {
+                Surface(
+                    color = warm,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text("☀", fontSize = 28.sp, color = warmInk)
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "Vacation Mode",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = warmInk
+                            )
+                            Text(
+                                if (vacation.on) "Active"
+                                else "Hand over or finish your open chores.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = warmInk
+                            )
+                        }
+                    }
+                }
+            }
+            if (vacation.on) item {
+                Surface(
+                    color = card,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "Days on vacation",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            vacationDays?.toString() ?: "—",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
             if (!vacation.on) item {
                 Surface(color = card, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -288,7 +415,11 @@ fun VacationSetupScreen(
                         val (bg, ink) = vacationStatusColors(status, dark)
                         Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = bg) {
                             Column(Modifier.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(journey.count { it.status == status }.toString(), fontSize = 25.sp, color = ink)
+                                Text(
+                                    journey.count { it.status == status }.toString(),
+                                    fontSize = if (vacation.on) 20.sp else 25.sp,
+                                    color = ink
+                                )
                                 Text(when(status) { TransferStatus.ACCEPTED -> "Accepted"; TransferStatus.DECLINED -> "Declined"; else -> "Pending" }, color = ink, fontSize = 12.sp)
                             }
                         }

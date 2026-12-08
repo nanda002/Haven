@@ -82,7 +82,8 @@ async function sendExpenseNotifications({
           token,
           notification: {
             title: action === "added" ? "New Expense" : "Expense Updated",
-            body: `${expense.paidByName} ${action} ${expense.description}. ${body}`,
+            body: `${expense.paidByName} ${action} ` +
+              `${expense.description}. ${body}`,
           },
           android: {
             priority: "high",
@@ -113,7 +114,18 @@ async function sendAndCleanUp(messages, userDocs, label) {
 
   // Send notifications
   const result = await getMessaging().sendEach(
-      messages.map((message) => message.payload),
+      messages.map((message) => {
+        const payload = message.payload;
+        return {
+          token: payload.token,
+          android: {priority: "high"},
+          data: {
+            ...payload.data,
+            title: payload.notification.title,
+            body: payload.notification.body,
+          },
+        };
+      }),
   );
 
   logger.info(`${label}: sent ${result.successCount}/${messages.length}`);

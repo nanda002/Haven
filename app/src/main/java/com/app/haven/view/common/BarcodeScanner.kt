@@ -32,6 +32,9 @@ fun BarcodeScanner (
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val access = rememberCameraAccess()
+
+    if (!access.enabled) return
     //using lifecycle here because we want the camera's lifecycle
     //tied to the screen and not be used in the background
     //if the user goes to another screen
@@ -42,6 +45,10 @@ fun BarcodeScanner (
     LaunchedEffect(lifecycleOwner, formats) {
         //ProcessCameraProvider gets the camera
         val provider = ProcessCameraProvider.awaitInstance(context)
+
+        if (!cameraEnabled(context)) {
+            return@LaunchedEffect
+        }
 
         //building the live picture with surface + cameraXViewfinder
         val preview = Preview.Builder().build().apply {

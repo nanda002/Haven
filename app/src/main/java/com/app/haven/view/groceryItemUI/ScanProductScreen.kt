@@ -1,14 +1,5 @@
 package com.app.haven.view.groceryItemUI
 
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,18 +16,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.app.haven.view.common.BarcodeScanner
+import com.app.haven.view.common.rememberCameraAccess
 import com.app.haven.view.common.PageHeader
 
 @Composable
@@ -44,44 +31,16 @@ fun ScanProductScreen(
     onScanned: (String) -> Unit,
     onClose: () -> Unit
 ) {
-    //context is used for checking system services
-    //in this case, the camera settings
-    val context = LocalContext.current
-    //required for showing permissions dialog to user
-    val activity = LocalActivity.current
-    var hasCamera by remember { mutableStateOf(cameraGranted(context)) }
-    var blocked by remember { mutableStateOf(false) }
-    var asked by rememberSaveable { mutableStateOf(false) }
-
-    //setting up camera permission request
-    //this function registers a request with android and returns a launcher
-    val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        //user's results - allow/dont allow
-        hasCamera = granted
-        blocked = !granted && (activity == null ||
-                //android blocks the permission dialog shown to the user
-            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA))
-    }
-
-    LaunchedEffect(Unit) {
-        if (!hasCamera && !asked) {
-            asked = true
-            //ask for permission
-            requestCamera.launch(Manifest.permission.CAMERA)
-        }
-    }
-
-    LifecycleResumeEffect(Unit) {
-        hasCamera = cameraGranted(context)
-        onPauseOrDispose { }
-    }
+    val access = rememberCameraAccess(
+        autoRequest = true
+    )
 
     Column(Modifier
         .fillMaxSize()
         .padding(16.dp)) {
         PageHeader(title = "Scan a barcode", onBack = onClose)
 
-        if (hasCamera) {
+        if (access.enabled) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -105,9 +64,10 @@ fun ScanProductScreen(
             )
         } else {
             CameraPermissionMessage(
-                blocked = blocked,
-                onAllow = { requestCamera.launch(Manifest.permission.CAMERA) },
-                onOpenSettings = { openAppSettings(context) },
+                blocked = access.blocked,
+                disabledByUser = access.disabledByUser,
+                onAllow = access.enable,
+                onOpenSettings = access.openSystemSettings,
                 onTypeInstead = onClose,
                 modifier = Modifier.weight(1f)
             )
@@ -121,7 +81,9 @@ fun CameraPermissionMessage(
     onAllow: () -> Unit,
     onOpenSettings: () -> Unit,
     onTypeInstead: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    disabledByUser: Boolean = false,
+    scanningQr: Boolean = false
 ) {
     Column(
         modifier
@@ -130,29 +92,51 @@ fun CameraPermissionMessage(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Camera needed to scan barcodes", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(
-            if (blocked) "Camera access is off for Haven. You can turn it on in Settings."
-            else "Haven uses the camera only to read product barcodes. No pictures are saved.",
+            if (disabledByUser) "Camera access disabled"
+            else "Camera permission required",
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
+
+        Text(
+            when {
+                disabledByUser ->
+                    "Camera access is turned off in Haven. Enable it to continue scanning."
+
+                blocked ->
+                    "Camera permission is denied. Allow access in Android settings."
+
+                scanningQr ->
+                    "Allow camera access to scan your household invitation."
+
+                else ->
+                    "Allow camera access to scan product barcodes."
+            },
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
-        if (blocked) {
-            Button(onClick = onOpenSettings) { Text("Open settings") }
-        } else {
-            Button(onClick = onAllow) { Text("Allow camera") }
+
+        when {
+            blocked -> {
+                Button(onClick = onOpenSettings) {
+                    Text("Open settings")
+                }
+            }
+
+            disabledByUser -> {
+                Button(onClick = onAllow) {
+                    Text("Enable camera")
+                }
+            }
+
+            else -> {
+                Button(onClick = onAllow) {
+                    Text("Allow camera")
+                }
+            }
         }
+
         OutlinedButton(onClick = onTypeInstead) { Text("Type it instead") }
     }
-}
-
-//checking if user has granted permission to use the camera or not
-private fun cameraGranted(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-
-private fun openAppSettings(context: Context) {
-    context.startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    )
 }

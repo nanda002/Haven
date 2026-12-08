@@ -72,7 +72,11 @@ class VacationSetupViewModel(
     // just taken over is never offered to someone else in the moment before the chore list catches up.
     val offers: StateFlow<List<ChoreTransferRequest>> = transfers.observeTransfers(householdId, myUid)
         .map { list -> list.filter { it.fromUid == myUid } }
-        .catch { emit(emptyList()) }
+        .catch {
+            android.util.Log.e(
+                "VacationMode", "Transfer listener failed", it
+            )
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Ids of chores that every eligible roommate has declined. They stay with me and block vacation.
@@ -143,7 +147,8 @@ class VacationSetupViewModel(
         // Whenever an answer comes in (or the roommate list changes), hand out whatever can be handed out.
         viewModelScope.launch {
             combine(offers, roommates, pending) { _, _, _ -> Unit }.collect {
-                if (distributing && members.value.any { it.uid == myUid && !it.vacation }) offerPendingChores()
+                // Responses are reflected through the live offers flow.
+                // Follow-up offers are handled by TransferNoticesViewModel.
             }
         }
     }
@@ -152,14 +157,7 @@ class VacationSetupViewModel(
     // automatic follow-up offers after a decline. Sending only records offers; each chore stays with me
     // until a roommate accepts.
     fun resumeRequests() {
-        if (distributing || _busy.value) return
-        val list = pending.value ?: return
-        if (list.none { chore -> offers.value.any {
-                it.choreId == chore.id && it.dueEpochDay == chore.dueEpochDay &&
-                    it.status == TransferStatus.DECLINED
-            } }) return
-        distributing = true
-        viewModelScope.launch { offerPendingChores() }
+        // Automatic forwarding is handled by TransferNoticesViewModel.
     }
 
     fun sendRequests() {

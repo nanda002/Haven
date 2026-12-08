@@ -262,8 +262,9 @@ private fun ProfileContent(
                 }
             InfoRow("Username", p.username)
             InfoRow("Email", p.email)
-            InfoRow("Joined", p.joinedAtMillis?.longDate() ?: "—")
+            
             InfoRow("Household", p.householdName ?: "Not joined")
+            InfoRow("Member since", p.memberSinceMillis?.longDate() ?: "—")
             }
         }
     }

@@ -33,6 +33,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.app.haven.notifications.NotificationPrefs
 import com.app.haven.notifications.notificationsEnabled
+import com.app.haven.notifications.hasSystemNotificationPermission
 import com.app.haven.notifications.openNotificationSettings
 
 //shows the system "Allow notifications?" popup the first time dashboard opens
@@ -43,7 +44,11 @@ fun AskForNotificationsOnce() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     LaunchedEffect(Unit) {
-        if (!notificationsEnabled(context) && !NotificationPrefs.askedOnHome(context)) {
+        if (
+            NotificationPrefs.masterEnabled(context) &&
+            !hasSystemNotificationPermission(context) &&
+            !NotificationPrefs.askedOnHome(context)
+        ) {
             NotificationPrefs.markAskedOnHome(context)
             NotificationPrefs.markRequested(context)
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -88,12 +93,30 @@ fun NotificationsAllRow(
             checked = enabled,
             onCheckedChange = { wantOn ->
                 when {
-                    !wantOn -> openNotificationSettings(context)
+                    !wantOn -> {
+                        // Disable notifications within Haven.
+                        NotificationPrefs.setMasterEnabled(context, false)
+                        onPermissionResult()
+                    }
+
+                    hasSystemNotificationPermission(context) -> {
+                        // Android permission already exists.
+                        NotificationPrefs.setMasterEnabled(context, true)
+                        onPermissionResult()
+                    }
+
                     canShowPermissionDialog(context, activity) -> {
+                        NotificationPrefs.setMasterEnabled(context, true)
+                        NotificationPrefs.markAskedOnHome(context)
                         NotificationPrefs.markRequested(context)
                         launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    else -> openNotificationSettings(context)
+
+                    else -> {
+                        // Android no longer permits a native request.
+                        NotificationPrefs.setMasterEnabled(context, true)
+                        openNotificationSettings(context)
+                    }
                 }
             },
             modifier = Modifier.semantics { contentDescription = title }

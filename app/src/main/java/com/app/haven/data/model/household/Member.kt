@@ -14,7 +14,8 @@ data class Member(
     val vacationPeriods: List<VacationPeriodDoc> = emptyList(),   // finished vacations
     val membershipPeriods: List<MembershipPeriodDoc> = emptyList(),   // earlier stays, added each time they leave
     val leftAt: Date? = null,                                      // when they last left (active = false)
-    @ServerTimestamp val joinedAt: Date? = null
+    @ServerTimestamp val joinedAt: Date? = null,
+    val vacationStartedAt: Date? = null
 )
 
 // a finished vacation, stored as local epoch days

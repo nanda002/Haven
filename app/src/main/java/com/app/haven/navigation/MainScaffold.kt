@@ -344,7 +344,7 @@ fun MainScaffold(
             }
         }
     }
-        if (vacationState.on && currentDest?.route !in setOf("vacation", "vacation_mode")) {
+        if (vacationState.on) {
             Canvas(Modifier.matchParentSize()) {
                 drawRect(Color(0xFF101827).copy(alpha = 0.18f))
             }
