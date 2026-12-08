@@ -235,15 +235,20 @@ fun LedgerScreen(
                     val months = s.rows.groupBy { (it.expense.displayDay() ?: todayEpochDay()).monthKey() }
                     months.forEach { (monthKey, monthRows) ->
                         stickyHeader(key = "month_$monthKey") {
-                            Text(
-                                (monthRows.first().expense.displayDay() ?: todayEpochDay()).monthLabel(),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
+                            Box(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    (monthRows.first().expense.displayDay()
+                                        ?: todayEpochDay()).monthLabel(),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(AdaptiveColors.ledger, RoundedCornerShape(50))
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
                         }
                         items(monthRows, key = { it.expense.id }) { row ->
                             // each expense in its own raised box; tap it to edit
