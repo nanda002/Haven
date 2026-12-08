@@ -140,6 +140,7 @@ Roommates sharing a home often struggle to manage shared expenses and household 
 ## Setup Instructions
 
 ### 1. Firebase configuration
+
 Haven requires a `google-services.json` file to connect to Firebase.
 
 1. Open the [Firebase Console](https://console.firebase.google.com/).
@@ -150,8 +151,10 @@ Haven requires a `google-services.json` file to connect to Firebase.
 6. Place the downloaded file directly inside the project's `app/` directory.
 
 ### 2. USDA API key (grocery suggestions)
+
 1. Get a free key from [api.data.gov](https://api.data.gov/signup/).
 2. Add it to `local.properties` in the project root (this file is git-ignored):
+   
    ```properties
    USDA_API_KEY=your_key_here
    ```
@@ -188,6 +191,7 @@ Haven/
 ```
 
 ### Required Firebase services
+
 - Firebase Authentication (Email/Password)
 - Cloud Firestore
 - Cloud Storage (profile pictures)
@@ -207,10 +211,12 @@ Haven/
 ### Tests
 
 - **Unit tests (158)** (`app/src/test`): expense splitting, balances, settlements, locked expenses, recurring expenses, chore assignment, rotation, completion, contribution calculations, vacation rules, grocery history and API parsing. They run on the computer, no emulator needed:
+  
   ```bash
   ./gradlew :app:testDebugUnitTest
   ```
 - **Compose UI tests (22)** (`app/src/androidTest`): dashboard widgets, top bar, navigation drawer, grocery list, recurring expenses and joining shared expenses. They need a running emulator or device:
+  
   ```bash
   ./gradlew :app:connectedDebugAndroidTest
   ```
@@ -246,6 +252,7 @@ Notification tap → expense/settlement: Ledger · chore: Chores · roommate joi
 ```
 
 ## Architecture
+
 - **UI:** Jetpack Compose screens (`view/`) - only know their ViewModel
 - **State:** ViewModels (`viewmodel/`) exposing `StateFlow`, created through factories
 - **Data:** repositories (`actions/`) - Firestore with live listeners, Room cache and drafts; API clients for Open Food Facts and USDA (`data/api/`)
@@ -259,6 +266,7 @@ Notification tap → expense/settlement: Ledger · chore: Chores · roommate joi
 ---
 
 ## Known limitations
+
 - No password recovery
 - Users can't edit recurring expenses once saved
 - Recurring expenses are generated when the application opens rather than through a scheduled backend process
@@ -273,12 +281,14 @@ Notification tap → expense/settlement: Ledger · chore: Chores · roommate joi
 ## Credits & licenses
 
 ### Data and APIs
+
 - **[Open Food Facts](https://world.openfoodfacts.org/)**: product data for barcode lookups, available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
 - **[USDA FoodData Central](https://fdc.nal.usda.gov/)**: generic food names for grocery suggestions. The data is in the public domain (CC0).
 - **[Firebase](https://firebase.google.com/)**: Authentication, Cloud Firestore, Cloud Storage, Cloud Messaging and Cloud Functions, used under the Firebase Terms of Service.
 - **[ML Kit Barcode Scanning](https://developers.google.com/ml-kit/vision/barcode-scanning)**: on-device barcode reading, used under the ML Kit Terms.
 
 ### Libraries
+
 Built with [Android Jetpack](https://developer.android.com/jetpack) (Compose, Navigation, Lifecycle, Room, CameraX), Kotlin Coroutines, [OkHttp](https://square.github.io/okhttp/), [Coil](https://coil-kt.github.io/coil/) and [ZXing](https://github.com/zxing/zxing), all under the Apache License 2.0.
 
 ---
@@ -291,6 +301,7 @@ Built with [Android Jetpack](https://developer.android.com/jetpack) (Compose, Na
 | **Nandana** | Login and sign-up logic <br> Welcome screen and household creation/joining <br> Dashboard and its individual cards <br> Chores: add/edit, automatic and manual assignment, fair share calculations, rotation, overdue logic, chore history, personal chores and drafts <br> Chore contribution calculations and dashboard chart <br> Vacation Mode: chore handovers, redistribution of declined requests, notification resend, vacation duration and history <br> Scheduled chore reminders <br> QR code invite scanning <br> Household details screen and invite code management <br> Member leaving logic <br> Profile editing and household membership details <br> Camera and notification permission handling <br> Navigation setup <br> UI design and redesign across all screens <br> Light, Dark and System appearance <br> Project folder structure <br> Domain unit tests and Compose UI tests |
 
 ### Branches
+
 | Branch          | What it contains                                                                                                        |
 |-----------------|-------------------------------------------------------------------------------------------------------------------------|
 | `main`          | Integrated, working app                                                                                                 |
@@ -314,6 +325,7 @@ Built with [Android Jetpack](https://developer.android.com/jetpack) (Compose, Na
 Generative AI tools (Claude) were used as assistants during development of this project. All AI-generated output was reviewed, tested, and edited by the team before being included, and we take full responsibility for the final code and documentation.
 
 **Where AI was used**
+
 - Development assistance on new topics (eg., Room, MVVM flow, CameraX, Cloud Functions, etc)
 - Brainstorming solutions (eg., introduction of Manual DI) and logic
 - Unit test development for testing logic in the domain files
@@ -321,6 +333,7 @@ Generative AI tools (Claude) were used as assistants during development of this 
 - Debugging and explaining errors
 
 **Verification**
+
 - Every AI suggestion was read, understood, and modified before being committed. Code was compiled, run, and tested, and changes went through our team's normal review process. We did not merge code we couldn't explain.
 
 ---
