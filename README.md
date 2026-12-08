@@ -297,8 +297,8 @@ Built with [Android Jetpack](https://developer.android.com/jetpack) (Compose, Na
 
 | Member | Main contributions |
 |---|---|
-| **Chris** | Firebase/Firestore & Room data model; expenses (logic + screens); app container; profile screen and photo upload; groceries tab (logic + screens); connecting groceries to expenses; expense summary card; push notifications and Cloud Functions; CameraX + ML Kit setup, barcode scanning (Open Food Facts) and suggestions (USDA) |
-| **Nandana** | Login/sign-up logic; household creation/joining (logic + household screens); dashboard tab (logic + screens); chores tab (logic + screens), automatic and manual assignment); vacation mode (logic + screen); chore summary card; push notifications; QR code setup; navigation setup; camera and notification permission handling; UI redesign across the application; domain unit tests and Compose UI tests; project folder structure |
+| **Chris** | Firebase/Firestore & Room setup and data models; expenses (logic + screens); app container; profile screen and photo upload; groceries tab (logic + screens); connecting groceries to expenses; expense summary card; push notifications for expenses and Cloud Functions setup; CameraX + ML Kit setup, Third-party API integration: barcode scanning (Open Food Facts) and suggestions (USDA), domain unit tests and Compose UI tests |
+| **Nandana** | Login/sign-up logic; household creation/joining (logic + household screens); dashboard tab (logic + screens); chores tab (logic + screens), automatic and manual assignment; vacation mode (logic + screen); chore summary card; push notifications; QR code setup; navigation setup; camera and notification permission handling; UI redesign across the application; domain unit tests and Compose UI tests; project folder structure |
 
 ### Branches
 
@@ -310,6 +310,8 @@ Built with [Android Jetpack](https://developer.android.com/jetpack) (Compose, Na
 | `room`          | Room persistence (expenses, settlements), app container, expense drafts, offline write fix                              |
 | `profile`       | Profile screen + photo upload, Ledger UI refresh, locked expenses                                                       |
 | `dashboard`     | Dashboard screen, balance summary, recent activity overview                                                             |
+| `account-delete-remove`| remove member(s) from household, user account deletion                                                           |
+| `join-expenses` | welcome + join expense screen for new members                                                                           |
 | `chores`        | Chore creation, assignments, recurring schedules, automatic rotation, completion tracking, vacation mode and hand-overs |
 | `grocery-list`  | Shared household grocery list, adding items, checking off purchased items, bought history, add to expense               |
 | `notifications` | Push notifications: Cloud Functions, FCM tokens, notification channel, Profile settings                                 |
