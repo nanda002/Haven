@@ -334,6 +334,7 @@ class AddExpenseViewModel(
                             amountCents = amount,
                             category = s.category,
                             paidByUid = s.paidByUid,
+                            paidByName = payerName,
                             shares = shares,
                             startEpochDay = s.dateEpochDay,
                             repeat = s.repeat,
