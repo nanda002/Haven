@@ -36,6 +36,7 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
 8. [Team & Work Split](#team--work-split)
    - [Branches](#branches)
 9. [Use of Generative AI](#use-of-generative-ai)
+10. [Deliverables](#deliverables)
 
 ---
 
@@ -283,3 +284,16 @@ Generative AI tools (Claude) were used as assistants during development of this 
 
 **Verification**
 - Every AI suggestion was read, understood, and modified before being committed. Code was compiled, run, and tested, and changes went through our team's normal review process. We did not merge code we couldn't explain.
+
+---
+
+## Deliverables
+
+All of our semester deliverables, including the final report, are in the [`Deliverables/`](Deliverables/) folder:
+
+- [Proposal](Deliverables/Proposal_Haven.pdf)
+- [Preliminary presentation](Deliverables/Haven_preelim_ppt%20%281%29.pdf)
+- [Update 1 presentation](Deliverables/HAVEN_UPDATE1_PPT.pdf)
+- [Update 2 presentation](Deliverables/HAVEN_Update2.pdf)
+- [Final report](Deliverables/FinalReport_CS501_Haven.pdf)
+
