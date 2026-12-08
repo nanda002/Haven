@@ -21,6 +21,7 @@ fun nextOccurrenceDay(startEpochDay: Long, repeat: ExpenseRepeat, n: Int): Long 
 fun isAllowedRecurringDay(r: DomainRecurringExpense, n: Int, day: Long): Boolean =
     !(r.repeat == ExpenseRepeat.ONCE && n > 0) && (r.endEpochDay <= 0L || day <= r.endEpochDay)
 
+//checks which expenses need to be added when the user opens the app or is on the ledger tab
 fun dueOccurrences(r: DomainRecurringExpense, today: Long): List<Pair<Int, Long>> {
     if (!r.active) return emptyList()
     val due = mutableListOf<Pair<Int, Long>>()

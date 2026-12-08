@@ -19,6 +19,7 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
    - [Chores](#chores)
    - [Vacation Mode](#vacation-mode)
    - [Groceries](#groceries)
+   - [Notifications](#notifications)
    - [Data & Offline Support](#data--offline-support)
    - [Privacy & Permissions](#privacy--permissions)
 2. [Setup Instructions](#setup-instructions)
@@ -31,9 +32,10 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
 4. [App Flow](#app-flow)
 5. [Architecture](#architecture)
 6. [Known Limitations](#known-limitations)
-7. [Team & Work Split](#team--work-split)
+7. [Credits & Licenses](#credits--licenses)
+8. [Team & Work Split](#team--work-split)
    - [Branches](#branches)
-8. [Use of Generative AI](#use-of-generative-ai)
+9. [Use of Generative AI](#use-of-generative-ai)
 
 ---
 
@@ -42,40 +44,48 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
 ### Account & household
 - Sign up/log in with email and password (Firebase Auth); returning users go straight to their household
 - Create a household, or join one with a 6-character invite code or by scanning the household's QR code
-- Household details: name, invite code (with regenerate), member count
-- Members popup: current members and collapsible past members
+- After joining: a welcome screen with the household's name, then a step to choose which of this month's shared expenses and upcoming recurring expenses to join (or skip)
+- Household details: name, invite code and QR code (with regenerate), members
+- Members popup: current members and collapsible past members; remove a member (once their balances are settled)
 - Leave household: only allowed once all balances are settled
-- Profile screen: name, email, join date, household, notification settings, log out
+- Delete account: available from the setup screen, once the user isn't in a household
+- Profile screen: name, email, join date, household; edit username and email
 - Profile picture upload (Android photo picker -> Firebase Storage -> shown with Coil)
+- Settings: app theme (System, Light, Dark) and notification preferences for each type of alert
 
 ### Dashboard
+- Household nameplate at the top; tapping it opens Household details
+- Greeting with the user's name
+- Summary card that flips between an expense summary (totals and spending by category) and household chore contributions (stops auto-flipping when TalkBack is on)
 - Balance card ("You owe/You're owed") that opens the Ledger
-- Expense summary card that flips between totals and a spending-by-category chart (stops auto-flipping when TalkBack is on)
 - Chores card (what's due, or an "all caught up" message) and grocery card (items to buy, "+N more")
-- Top bar with navigation drawer (Profile, Household)
+- Navigation drawer: Profile, Household, Vacation mode, Settings, Log out
 
 ### Expenses
-- Ledger: balance card, category filter, "My expenses" filter
-- Add expense: description, amount, category, who paid, even split or custom split
+- Ledger: balance card, category filter, "My expenses" filter, expenses grouped by month
+- Add expense: description, amount, category, who paid, date (today, yesterday or a chosen date), even split or custom split
+- Recurring expenses: weekly, every 2 weeks or monthly, with an optional end date; due expenses are created automatically when the app opens (missed ones are caught up, without duplicates)
+- Recurring screen: see upcoming recurring expenses, skip the next one or stop it; only shown to the roommates involved
 - Edit and delete expenses (with confirmation)
 - Expenses involving a member who left the household are locked (can't be edited or deleted)
 - Unsaved add expense forms are kept as drafts in Room and restored next time
 - Settle up: balance with each roommate, full or partial payments; all balances update live
-- Push notification to roommates when an expense is added or edited, or a settlement is made; tapping it opens the Ledger
 
 ### Chores
 - Add, edit, complete and delete chores, with categories and notes
-- One time or repeating (daily, weekly, every 2 weeks), with an optional end date
+- One time or repeating (daily, weekly, every 2 weeks), with an optional end date and a schedule preview
 - Household or personal chores (personal chores are only visible to their owner)
-- Manual assignment, or automatic assignment to the roommate furthest below their fair share of completed chores (fair share is based on days spent in the household, not counting vacations)
+- Manual assignment, or automatic assignment based on each roommate's contribution compared with their fair share and their current workload (fair share is based on days spent in the household, not counting vacations)
 - "Take turns": a repeating chore passes to the next roommate after each completion
 - Undo after marking a chore done
+- Chore history: finished chores grouped by day, showing who did them and whether they were picked up or handed over
 - Add chore forms are kept as drafts in Room
 
 ### Vacation mode
-- Turned on from Profile; blocked until the user's unfinished household chores are done or handed over
-- Handovers are offers the roommate can accept or decline; a declined chore is offered to the next roommate who hasn't been asked
+- Turned on from the navigation drawer; blocked until the user's unfinished household chores are done or handed over
+- Handovers are offers the roommate can accept or decline; a declined chore can be offered to another roommate
 - While away, the user is skipped by automatic assignment and their days away don't count against their fair share
+- Shows days on vacation and a history of past vacations
 
 ### Groceries
 - Shared household list with To Buy and Bought sections; add, edit (name and note) and delete items
@@ -84,6 +94,16 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
 - Barcode scanning with CameraX + ML Kit; the product is looked up with the Open Food Facts API (loading, found, not found and error states, with retry)
 - "Add to expense": enter a price for each bought item, then the Add Expense form opens prefilled with the total; the items leave the list once the expense is saved
 - Bought history grouped by day
+
+### Notifications
+- Push notifications through Cloud Functions and FCM when:
+  - an expense is added or edited, or a payment is made
+  - a shared chore is assigned to you
+  - a roommate asks you to take over a chore, or accepts/declines one you handed over
+  - a new roommate joins the household
+- A daily morning reminder for chores due that day (scheduled Cloud Function)
+- Tapping a notification opens the matching screen (Ledger, Chores or Household details)
+- Each type can be turned on or off in Settings
 
 ### Data & offline
 - Firestore is the shared source of truth between roommates, with live listeners so changes appear on every phone instantly
@@ -94,7 +114,7 @@ We propose ‘Haven’, a shared household management app that centralizes loggi
 ### Privacy & permissions
 - The camera is only requested when scanning; if it's denied, the user can type the item instead or open Settings
 - Barcode scanning runs on the device; only the barcode number is sent to Open Food Facts, never images
-- Notifications follow the Android system setting; the Profile switch asks for permission or opens the system settings
+- Notifications follow the Android system setting; the Settings switch asks for permission or opens the system settings
 - API keys live in git-ignored `local.properties` and reach the app through `BuildConfig`
 
 ---
@@ -177,24 +197,25 @@ Haven/
 
 ## App flow
 
-```text                                                                
-  Launch → signed in?                                                            
-     ├─ no  → Welcome → Log in / Sign up                                       
-     └─ yes → in a household?                                                    
-               ├─ no  → Join (invite code or QR scan) / Create household · Log out · Delete account  
-               │         └─ after joining → Welcome to <household> → Join shared expenses (pick or skip) 
-               └─ yes → Home (dashboard)                                        
-                         ├─ Household nameplate → Household details            
-                         ├─ Summary cards (expenses / contribution) · Balance card → Ledger 
-                         ├─ Chores card → Chores · Grocery card → Grocery       
-                         └─ Menu → Profile · Household · Vacation mode · Settings · Log out 
-  Bottom tabs: Home · Ledger · Chores · Grocery 
-  Ledger  → + Add expense (one-time or recurring) · tap expense to Edit                
-            · Balances → Settle up · Recurring → Skip next / Stop               
-  Chores  → + Add chore · tap chore to Edit · Chore history · Hand-over offers                                                                    
-  Grocery → Scan barcode · Show bought items · Add to expense → Enter prices → Add expense (prefilled)                                            
-  Household details → Members · Invite code / QR · Remove member · Leave household                                                                  Notification tap → expense/settlement: Ledger · chore: Chores · roommate joined: Household details                                                                                                                                
-  ```              
+```text
+Launch → signed in?
+   ├─ no  → Welcome → Log in / Sign up
+   └─ yes → in a household?
+             ├─ no  → Join (invite code or QR scan) / Create household · Log out · Delete account
+             │         └─ after joining → Welcome to <household> → Join shared expenses (pick or skip)
+             └─ yes → Home (dashboard)
+                       ├─ Household nameplate → Household details
+                       ├─ Summary cards (expenses / contribution) · Balance card → Ledger
+                       ├─ Chores card → Chores · Grocery card → Grocery
+                       └─ Menu → Profile · Household · Vacation mode · Settings · Log out
+Bottom tabs: Home · Ledger · Chores · Grocery
+Ledger  → + Add expense (one-time or recurring) · tap expense to Edit
+          · Balances → Settle up · Recurring → Skip next / Stop
+Chores  → + Add chore · tap chore to Edit · Chore history · Hand-over offers
+Grocery → Scan barcode · Show bought items · Add to expense → Enter prices → Add expense (prefilled)
+Household details → Members · Invite code / QR · Remove member · Leave household
+Notification tap → expense/settlement: Ledger · chore: Chores · roommate joined: Household details
+```
 
 ## Architecture
 - **UI:** Jetpack Compose screens (`view/`) - only know their ViewModel
@@ -210,6 +231,19 @@ Haven/
 ## Known limitations
 - No password recovery
 - Users can't edit recurring expenses once saved
+---
+
+## Credits & licenses
+
+### Data and APIs
+- **[Open Food Facts](https://world.openfoodfacts.org/)**: product data for barcode lookups, available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
+- **[USDA FoodData Central](https://fdc.nal.usda.gov/)**: generic food names for grocery suggestions. The data is in the public domain (CC0).
+- **[Firebase](https://firebase.google.com/)**: Authentication, Cloud Firestore, Cloud Storage, Cloud Messaging and Cloud Functions, used under the Firebase Terms of Service.
+- **[ML Kit Barcode Scanning](https://developers.google.com/ml-kit/vision/barcode-scanning)**: on-device barcode reading, used under the ML Kit Terms.
+
+### Libraries
+Built with [Android Jetpack](https://developer.android.com/jetpack) (Compose, Navigation, Lifecycle, Room, CameraX), Kotlin Coroutines, [OkHttp](https://square.github.io/okhttp/), [Coil](https://coil-kt.github.io/coil/) and [ZXing](https://github.com/zxing/zxing), all under the Apache License 2.0.
+
 ---
 
 ## Team & work split
